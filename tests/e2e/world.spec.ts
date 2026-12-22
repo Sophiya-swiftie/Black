@@ -13,7 +13,7 @@ test('global network search, outage, recovery and scenario', async ({ page }) =>
   await expect(page.getByText('Healthy', { exact: true })).toBeVisible();
   await click('Scenarios');
   await page.locator('.entry').first().click();
-  await expect(page.getByText('Disrupted')).toBeVisible();
+  await expect(page.getByText('On backup', { exact: true })).toBeVisible();
   await click('Activity');
   await expect(page.getByText('Regional impact')).toBeVisible();
   await click('Reset');
@@ -21,4 +21,15 @@ test('global network search, outage, recovery and scenario', async ({ page }) =>
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBeTruthy();
+});
+
+test('guided Atlantic cut explains detours and returns to the original route', async ({ page }) => {
+  await page.goto('/?globe');
+  await page.getByRole('button', { name: 'Cut cable', exact: true }).click();
+  await expect(page.locator('.path')).toHaveCount(2);
+  await expect(page.locator('.backups')).toContainText('New York → Ashburn → Dublin');
+  await expect(page.locator('.backups')).toContainText('New York → London → Dublin');
+  await page.getByRole('button', { name: 'Repair cable' }).click();
+  await expect(page.locator('.explanation')).toContainText('direct 62 ms route');
+  await expect(page.locator('.path')).toHaveCount(0);
 });

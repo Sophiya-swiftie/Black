@@ -101,7 +101,7 @@ export function GlobeView() {
           <Landmarks container={labels} />
           <CameraRig focus={focus} reducedMotion={reducedMotion} />
           <ambientLight intensity={0.4} />
-          <EarthGlobe reducedMotion={reducedMotion} highQuality={!low} />
+          <EarthGlobe />
           <Network
             snapshot={snapshot}
             failures={failures}
@@ -224,10 +224,11 @@ function QualityProbe({ onDecide }: { onDecide: (t: 'high' | 'low') => void }) {
 
 function Landmarks({ container }: { container: React.RefObject<HTMLDivElement | null> }) {
   const selection = useBlackout((s) => s.selection);
+  const latest=useBlackout(state=>state.failures.filter(f=>f.at<=state.simT).at(-1)?.id);
   const marks = useMemo(() => {
-    const route = edgeById(selection?.id ?? '');
+    const route = edgeById(selection?.id ?? latest ?? '');
     const ids = [
-      selection?.id,
+      selection?.id ?? latest,
       route?.from,
       route?.to,
       'london',
@@ -259,7 +260,7 @@ function Landmarks({ container }: { container: React.RefObject<HTMLDivElement | 
       label.textContent = n.label.split(' · ')[0].replace(/ (Landing|Exchange|Hub)$/, '');
       return [{ label, point: latLonToVec3(n.lat, n.lon) }];
     });
-  }, [selection]);
+  }, [selection,latest]);
   useEffect(() => {
     const root = container.current;
     if (!root || !root.closest('.world')) return;

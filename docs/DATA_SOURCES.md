@@ -35,3 +35,9 @@ availability, timing/distribution and data dissemination.
 
 - Land rendering derived from Natural Earth (public domain) via world-atlas (ISC). Thank you to the Natural Earth contributors.
 - Rebuilding `src/data/landDots.json`: `npm run build:land` (requires network; writes a graticule-only fallback when offline).
+
+## Global view imagery
+
+The textured globe bundles the [day](https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg) and [night](https://unpkg.com/three-globe/example/img/earth-night.jpg) maps distributed with [three-globe](https://github.com/vasturiano/three-globe). For background see [NASA Blue Marble](https://science.nasa.gov/resource/blue-marble/) and [NASA Earth Observatory night lights](https://science.nasa.gov/earth/earth-observatory/night-lights-2012-map-79765/). The light direction follows the camera for visibility. The scene does not represent current sunlight or power availability. The former land-dot dataset is retained for reference.
+
+Network data are synthetic. Closely spaced Atlantic lines are offset for legibility. Their endpoints and configured delays stay fixed.

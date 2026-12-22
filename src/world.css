@@ -453,3 +453,101 @@ body:has(.world) {
   bottom: 10%;
   left: 5%;
 }
+.world .intro {
+  justify-content: space-between;
+  padding: 16px 19px;
+}
+.world .intro div {
+  flex: 1;
+  max-width: none;
+  font-size: 16px;
+}
+.world .intro small {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.world .intro button {
+  padding: 13px 20px;
+}
+.world .delivery {
+  display: flex;
+  height: 5px;
+  background: #ff6073;
+  overflow: hidden;
+  border-radius: 5px;
+  margin: 14px 0;
+}
+.world .delivery div:first-child {
+  background: #4cdeff;
+}
+.world .delivery div + div {
+  background: #3fd6b2;
+}
+.world .pulse {
+  padding: 20px 22px;
+}
+.world .explanation b {
+  font-size: 15px;
+}
+.world .repair {
+  width: 100%;
+  margin-top: 12px;
+  color: #66f3cf;
+  background: #103539;
+  border-color: #23625e;
+}
+.world .backups {
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.world .backups h3 {
+  margin: 12px 0;
+}
+.world .path {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 9px 0;
+}
+.world .path b {
+  color: #64e9c7;
+  white-space: nowrap;
+}
+.world .path small {
+  font-size: 12px;
+}
+.world .pulse p {
+  font-size: 12px;
+}
+.world .key {
+  background: #081326cf;
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+@media (max-width: 600px) {
+  .world .intro {
+    padding: 12px;
+    gap: 10px;
+  }
+  .world .intro div {
+    font-size: 13px;
+  }
+  .world .intro small {
+    font-size: 11px;
+  }
+  .world .intro button {
+    padding: 9px;
+    gap: 5px;
+  }
+  .world .key {
+    left: 2%;
+  }
+  .world .pulse {
+    padding: 14px 18px;
+  }
+  .world .delivery {
+    margin: 9px 0;
+  }
+}

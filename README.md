@@ -49,3 +49,7 @@ Run `npm test`, `npm run lint` and `npm run build` for checks. Install Chromium 
 ## Credits
 
 Includes [BLACKOUT](https://github.com/MadB0i/BLACKOUT), © 2026 Rupjyoti Talukdar, under the [MIT license](LICENSE). [Original project documentation](BLACKOUT.md).
+
+## Try the global cable demo
+
+Open **Global view → Cut cable**. New York loses its direct 62 ms connection to Dublin. The two surviving paths carry 60% through Ashburn (66 ms) and 40% through London (75 ms). Select **Repair cable** to return to the original route. The global model counts baseline demand once per interrupted link, regardless of the number of backup hops. A site outage prevents delivery of traffic terminating there. Surges stress links but are excluded from the baseline delivery percentage. [Imagery and model notes](docs/DATA_SOURCES.md).

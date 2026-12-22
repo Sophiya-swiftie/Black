@@ -14,9 +14,7 @@ describe('simulation', () => {
   });
 
   it('absorbs a single cable cut without cascade', () => {
-    const s = runSimulation(NODES, EDGES, [
-      { kind: 'edge', id: 'e-tat-n1', at: 0, cause: 'test' },
-    ]);
+    const s = runSimulation(NODES, EDGES, [{ kind: 'edge', id: 'e-tat-n1', at: 0, cause: 'test' }]);
     expect(s.edges['e-tat-n1'].status).toBe('failed');
     // survivors carry diverted load
     const divertedTotal = Object.values(s.edges).reduce((sum, r) => sum + r.diverted, 0);
@@ -59,7 +57,9 @@ describe('simulation', () => {
     const sc = SCENARIOS.find((x) => x.id === 'bgp-leak')!;
     const s = runSimulation(NODES, EDGES, sc.steps);
     expect(s.edges['e-eu-2'].load).toBeGreaterThan(90);
-    expect(s.metrics.strainedRoutes + s.metrics.overloadedRoutes + s.metrics.failedRoutes).toBeGreaterThan(0);
+    expect(
+      s.metrics.strainedRoutes + s.metrics.overloadedRoutes + s.metrics.failedRoutes,
+    ).toBeGreaterThan(0);
   });
 
   it('recovers: restore returns capacity', () => {
@@ -92,5 +92,26 @@ describe('simulation', () => {
 
   it('horizon extends past the last failure', () => {
     expect(horizonOf([{ kind: 'edge', id: 'e-tat-n1', at: 20, cause: 't' }])).toBeGreaterThan(20);
+  });
+});
+
+describe('Traffic accounting', () => {
+  it('counts demand once, even if a cut repeats or a detour uses several links', () => {
+    const cut = { kind: 'edge' as const, id: 'e-tat-n1', at: 0, cause: 'test' };
+    const broken = runSimulation(NODES, EDGES, [cut, cut]);
+    expect(broken.detours.map((p) => p.latencyMs).sort()).toEqual([66, 75]);
+    expect(broken.metrics.reroutedShare * broken.metrics.totalDemand).toBeCloseTo(55);
+    const fixed = runSimulation(NODES, EDGES, [cut, { ...cut, kind: 'recover-edge', at: 5 }]);
+    expect(fixed.detours).toEqual([]);
+    expect(fixed.metrics).toEqual(runSimulation(NODES, EDGES, []).metrics);
+  });
+  it('loses exactly the demand of links terminating at a failed site', () => {
+    const id = 'nairobi';
+    const down = runSimulation(NODES, EDGES, [{ kind: 'node', id, at: 0, cause: 'test' }]);
+    const loss = EDGES.filter((e) => e.from === id || e.to === id).reduce(
+      (sum, e) => sum + e.demand,
+      0,
+    );
+    expect(down.metrics.totalDemand - down.metrics.servedDemand).toBe(loss);
   });
 });

@@ -103,6 +103,7 @@ export function runSimulation(
     if (failedNodes.has(e.from) || failedNodes.has(e.to)) failedEdges.add(e.id);
   }
 
+  const detours: Snapshot['detours'] = [];
   const diverted = new Map<string, number>();
   const unserved: { edgeId: string; amount: number }[] = [];
   const tCursor = ordered.length ? Math.max(...ordered.map((f) => f.at)) : 0;
@@ -134,16 +135,18 @@ export function runSimulation(
         room = Math.min(room, SHED_AT * link.capacity - totalOf(link));
       }
       const placed = Math.max(0, Math.min(want, room));
+      if (placed > 0) detours.push({source:edgeId,via:p.nodes,amount:placed,
+        latencyMs:p.edgeIds.reduce((sum,id)=>sum+edgeById.get(id)!.latencyMs,0)});
       for (const id of p.edgeIds) diverted.set(id, (diverted.get(id) ?? 0) + placed);
       shed += want - placed;
     });
-    if (shed > 0.5) unserved.push({ edgeId, amount: shed });
+    if (shed > 0) unserved.push({ edgeId, amount: shed });
     const via = alts.map((p) => p.edgeIds.length + ' hops').join(' + ');
     events.push(
       ev(
         t,
         depth === 0 ? 'TRAFFIC SHIFT' : 'CASCADE SHIFT',
-        `${e.label}: ${amount.toFixed(0)}u rerouted via ${via}` +
+        `${e.label}: ${(amount-shed).toFixed(0)}u rerouted via ${via}` +
           (shed > 0.5 ? `, ${shed.toFixed(0)}u shed (no headroom)` : '') +
           ` (${cause})`,
         shed > 0.5 ? 'warn' : depth === 0 ? 'info' : 'warn',
@@ -154,12 +157,22 @@ export function runSimulation(
 
   // Initial reroute of directly failed edges + surges are folded into load.
   let t = tCursor + 1;
-  for (const f of ordered) {
-    if (f.kind === 'edge') {
-      const e = edgeById.get(f.id)!;
-      reroute(f.id, e.demand, 'protection switch', f.at + 1, 0);
+  // Each active outage displaces its original traffic exactly once. Rebuild
+  // allocations after a trip so no detour runs through a newly failed cable.
+  function allocate(time:number,round:number){
+    diverted.clear();
+    detours.length=0;
+    unserved.length=0;
+    for(const id of failedEdges){
+      const e=edgeById.get(id)!;
+      if(failedNodes.has(e.from)||failedNodes.has(e.to)){
+        unserved.push({edgeId:id,amount:e.demand});
+        continue;
+      }
+      reroute(id,e.demand,round?'cascade round '+round:'protection switch',time,round)
     }
   }
+  allocate(t,0)
 
   const loadOf = (e: SimEdge): number => totalOf(e);
 
@@ -190,9 +203,7 @@ export function runSimulation(
         );
       }
       t++;
-      for (const e of tripped) {
-        reroute(e.id, e.demand + (diverted.get(e.id) ?? 0), `cascade round ${round}`, t, round);
-      }
+      allocate(t,round);
     }
   }
 
@@ -254,12 +265,14 @@ export function runSimulation(
 
   const totalDemand = edges.reduce((s, e) => s + e.demand, 0);
   const unservedTotal = unserved.reduce((s, u) => s + u.amount, 0);
-  const reroutedTotal = [...diverted.values()].reduce((s, v) => s + v, 0);
+  const reroutedTotal = detours.reduce((sum,p)=>sum+p.amount,0);
   const servedDemand = Math.max(0, totalDemand - unservedTotal);
 
-  // Representative latency shift: average stretch of rerouted demand.
-  const latencyShiftPct =
-    totalDemand > 0 ? Math.min(400, (reroutedTotal / totalDemand) * 38 + unservedTotal / totalDemand * 120) : 0;
+  // Compare the same delivered traffic on its original and actual paths.
+  const extraDelay=detours.reduce((sum,p)=>sum+p.amount*(p.latencyMs-edgeById.get(p.source)!.latencyMs),0);
+  const originalDelay=edges.reduce((sum,e)=>sum+(failedEdges.has(e.id)?0:e.demand*e.latencyMs),0)
+    +detours.reduce((sum,p)=>sum+p.amount*edgeById.get(p.source)!.latencyMs,0);
+  const latencyShiftPct=originalDelay?100*extraDelay/originalDelay:0;
 
   const degradedRegionSet = new Set<string>();
   for (const n of nodes) {
@@ -329,7 +342,7 @@ export function runSimulation(
     overloadedRoutes: overloaded,
     unreachableNodes: unreachable,
     degradedRegions: [...degradedRegionSet].sort(),
-    latencyShiftPct: Math.round(latencyShiftPct),
+    latencyShiftPct: Math.round(latencyShiftPct*10)/10,
     resilience,
     totalDemand,
     servedDemand,
@@ -338,7 +351,7 @@ export function runSimulation(
 
   events.sort((a, b) => a.t - b.t || (a.type < b.type ? -1 : 1));
 
-  return { edges: edgeRuntime, nodes: nodeStatus, metrics, events, cascadeRounds };
+  return { detours, edges: edgeRuntime, nodes: nodeStatus, metrics, events, cascadeRounds };
 }
 
 /** Snapshot over time: apply only failures with at <= t (deterministic replay/scrub). */

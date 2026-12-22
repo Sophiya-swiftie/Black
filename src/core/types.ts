@@ -111,6 +111,7 @@ export interface Metrics {
 }
 
 export interface Snapshot {
+  detours: { source:string; via:string[]; amount:number; latencyMs:number }[];
   edges: Record<string, EdgeRuntime>;
   nodes: Record<string, NodeStatus>;
   metrics: Metrics;

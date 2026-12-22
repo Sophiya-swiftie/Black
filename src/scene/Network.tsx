@@ -38,6 +38,8 @@ interface EdgeGeom {
   mid: THREE.Vector3;
 }
 
+// Offset overlapping Atlantic routes for legibility. Endpoints and delays are unchanged.
+const lanes:Record<string,number>={'e-tat-w1':.095,'e-tat-n2':-.095,'e-tat-n3':-.15};
 const geomCache = new Map<string, EdgeGeom>();
 function edgeGeom(id: string): EdgeGeom {
   let g = geomCache.get(id);
@@ -47,7 +49,7 @@ function edgeGeom(id: string): EdgeGeom {
     const b = NODES.find((n) => n.id === e.to)!;
     const curve = arcCurve(
       latLonToVec3(a.lat, a.lon, GLOBE_R * 1.004),
-      latLonToVec3(b.lat, b.lon, GLOBE_R * 1.004),
+      latLonToVec3(b.lat, b.lon, GLOBE_R * 1.004), lanes[id],
     );
     const pts = curve.getPoints(ARC_SEGS);
     const arr = new Float32Array((ARC_SEGS + 1) * 3);
@@ -106,7 +108,7 @@ export function Network(props: Props) {
  * failed visible route. Static state (not motion) — survives the shock ring
  * so a still frame still identifies the wound.
  */
-const scarGeom = new THREE.OctahedronGeometry(0.011);
+const scarGeom = new THREE.OctahedronGeometry(0.019);
 
 function Scars({ snapshot, layers, projected }: { snapshot: Snapshot; layers: Layers; projected: boolean }) {
   const failed = useMemo(
@@ -120,7 +122,7 @@ function Scars({ snapshot, layers, projected }: { snapshot: Snapshot; layers: La
         const mid = edgeGeom(e.id).mid.clone();
         return (
           <mesh key={e.id} geometry={scarGeom} position={mid}>
-            <meshBasicMaterial color={projected ? C.armedHi : '#8f1f18'} wireframe={projected} transparent opacity={projected ? 0.65 : 1} toneMapped={false} />
+            <meshBasicMaterial color={projected ? C.armedHi : '#ffb9c2'} wireframe={projected} transparent opacity={projected ? 0.65 : 1} toneMapped={false} />
           </mesh>
         );
       })}
@@ -227,12 +229,19 @@ function ArcLine({
   line.material.color.copy(st.color);
   // Failed routes stay visibly wounded (scar), not ghosted.
   const base = failed && !preview ? Math.max(st.opacity, 0.68) : st.opacity;
-  line.material.gapSize = preview ? 0.014 : 0;
+  line.material.gapSize = preview || failed ? 0.014 : 0;
   // In ORBIT view the terrestrial mesh steps back so the dependency story
   // stays legible; failures and the active selection are never dimmed away.
-  line.material.opacity = dimmed && !failed && !selected && !hovered && !preview ? base * 0.4 : base;
+  const rt=snapshot.edges[edgeId]
+  const emphasis=rt.diverted>0 || rt.status!=='healthy' || selected || hovered
+  line.material.opacity = (dimmed||snapshot.metrics.failedRoutes>0) && !emphasis && !preview ? base * 0.21 : base;
 
   return (
+    <>
+    {emphasis&&<mesh>
+      <tubeGeometry args={[g.curve,ARC_SEGS,failed?0.006:0.004,6,false]}/>
+      <meshBasicMaterial color={st.color} toneMapped={false}/>
+    </mesh>}
     <primitive
       object={line}
       onClick={(ev: ThreeEvent<MouseEvent>) => {
@@ -248,7 +257,7 @@ function ArcLine({
         onHoverEdge(null);
         document.body.style.cursor = 'auto';
       }}
-    />
+    /></>
   );
 }
 

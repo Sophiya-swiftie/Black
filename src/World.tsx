@@ -22,6 +22,8 @@ import {
   ShieldCheck,
   Zap,
   Settings2,
+  Scissors,
+  Wrench,
 } from 'lucide-react';
 import { GlobeView } from './scene/Globe';
 import { useBlackout } from './state/store';
@@ -34,6 +36,29 @@ import '@fontsource-variable/manrope';
 import './world.css';
 
 const icons = [Waves, Unplug, Network, Cloud, RadioTower, Route, Globe2, Zap, ShieldCheck, Shuffle];
+const names: Record<string, string> = {
+  'single-cable': 'Atlantic cable cut',
+  'dual-cable': 'Two cables fail',
+  gateway: 'London exchange outage',
+  'cloud-region': 'Cloud outage in Europe',
+  dns: 'DNS outage in Europe',
+  'bgp-leak': 'Routing error',
+  isolation: 'Sydney cable cuts',
+  cascade: 'Chain reaction in Asia',
+  recovery: 'Cable repair',
+  chaos: 'Random failures',
+};
+function place(id: string) {
+  return (
+    nodeById(id)
+      ?.label.split(' · ')[0]
+      .replace(/ (Landing|Exchange|Hub)$/, '') ?? id
+  );
+}
+function routeName(id: string) {
+  const edge = edgeById(id);
+  return edge ? place(edge.from) + ' – ' + place(edge.to) : place(id);
+}
 const title = (name: string) =>
   name === 'SILENT ATLANTIC'
     ? 'Silent Atlantic'
@@ -53,7 +78,25 @@ export function World() {
   const [tab, change] = useState('Scenarios'),
     [query, search] = useState(''),
     [share, toggle] = useState(false);
-  const { metrics: m, events, edges, nodes } = s.snapshot;
+  const { metrics: m, edges, nodes, detours } = s.snapshot;
+  const events = s.snapshot.events.filter((event) => event.t <= s.simT);
+  const last = s.failures
+    .filter((f) => f.at <= s.simT)
+    .sort((a, b) => a.at - b.at)
+    .at(-1);
+  const idle = !s.failures.length;
+  const busy = m.strainedRoutes + m.overloadedRoutes;
+  const demo = s.scenarioId === 'single-cable';
+  const cut = edges['e-tat-n1'].status === 'failed';
+  function start(id: string) {
+    go('Scenarios');
+    s.notify(null);
+    s.loadScenario(id);
+    s.setPlaying(true);
+    const first = scenarioSteps(id)[0];
+    if (first) focus(first.id);
+    if (matchMedia('(max-width:850px)').matches) window.scrollTo(0, 0);
+  }
   const current = getScenario(s.scenarioId);
   const pick = s.selection;
   useEffect(() => {
@@ -65,6 +108,7 @@ export function World() {
   const item = edge ?? node;
   const status = edge ? edges[edge.id].status : node ? nodes[node.id] : '';
   const offline = status === 'failed';
+  const blocked = edge && [edge.from, edge.to].find((id) => nodes[id] === 'failed');
   const list = [...NODES, ...EDGES].filter((v) =>
     [v.label, v.kind, 'region' in v ? REGION_LABEL[v.region] : v.corridor]
       .join(' ')
@@ -117,78 +161,147 @@ export function World() {
             </p>
           </div>
           <div className="key">
-            <span>Active</span>
-            <span>Rerouted</span>
-            <span>Strained</span>
-            <span>Failed</span>
+            <span>Normal</span>
+            <span>Backup</span>
+            <span>Busy</span>
+            <span>Offline</span>
           </div>
         </div>
-        <div className="transport">
-          <button aria-label={s.playing ? 'Pause' : 'Play'} className="blue" onClick={play}>
-            {s.playing ? <Pause /> : <Play />}
-          </button>
-          <button
-            aria-label="Reset"
-            onClick={() => {
-              s.reset();
-              go('Scenarios');
-              s.requestFocus(26, 18);
-              window.scrollTo(0, 0);
-            }}
-          >
-            <RotateCcw />
-          </button>
-          <div>
-            <b>
-              {current
-                ? title(current.title)
-                : s.failures.length
-                  ? 'Manual test'
-                  : 'Free exploration'}
-            </b>
-            <small>
-              {fmtTime(s.simT)} / {fmtTime(s.horizon)}
-            </small>
+        {idle ? (
+          <section className="transport intro">
+            <div>
+              <b>What if a cable breaks?</b>
+              <small>Cut the New York–Dublin cable and watch traffic find another way.</small>
+            </div>
+            <button className="blue" onClick={() => start('single-cable')}>
+              <Scissors />
+              Cut cable
+            </button>
+          </section>
+        ) : (
+          <div className="transport">
+            <button aria-label={s.playing ? 'Pause' : 'Play'} className="blue" onClick={play}>
+              {s.playing ? <Pause /> : <Play />}
+            </button>
+            <button
+              aria-label="Reset"
+              onClick={() => {
+                s.reset();
+                go('Scenarios');
+                s.requestFocus(26, 18);
+                s.notify(null);
+                window.scrollTo(0, 0);
+              }}
+            >
+              <RotateCcw />
+            </button>
+            <div>
+              <b>
+                {current
+                  ? names[current.id]
+                  : s.failures.length
+                    ? 'Manual test'
+                    : 'Free exploration'}
+              </b>
+              <small>
+                {fmtTime(s.simT)} / {fmtTime(s.horizon)}
+              </small>
+            </div>
+            <input
+              type="range"
+              aria-label="Simulation time"
+              value={s.simT}
+              max={s.horizon}
+              step=".1"
+              onChange={(e) => {
+                s.setPlaying(false);
+                s.setSimT(+e.target.value);
+              }}
+            />
+            <select
+              aria-label="Speed"
+              value={s.speed}
+              onChange={(e) => s.setSpeed(+e.target.value)}
+            >
+              {[0.5, 1, 2, 4].map((v) => (
+                <option key={v} value={v}>
+                  {v}×
+                </option>
+              ))}
+            </select>
           </div>
-          <input
-            type="range"
-            aria-label="Simulation time"
-            value={s.simT}
-            max={s.horizon}
-            step=".1"
-            onChange={(e) => {
-              s.setPlaying(false);
-              s.setSimT(+e.target.value);
-            }}
-          />
-          <select aria-label="Speed" value={s.speed} onChange={(e) => s.setSpeed(+e.target.value)}>
-            {[0.5, 1, 2, 4].map((v) => (
-              <option key={v} value={v}>
-                {v}×
-              </option>
-            ))}
-          </select>
-        </div>
+        )}
       </main>
       <aside>
         <section className="pulse">
           <h2>
             Network health{' '}
-            <em className={m.failedRoutes || m.strainedRoutes ? 'alert' : ''}>
-              {m.failedRoutes ? 'Disrupted' : m.strainedRoutes ? 'Strained' : 'Healthy'}
+            <em className={m.failedRoutes || busy ? 'alert' : ''}>
+              {m.unservedShare > 0
+                ? 'Disrupted'
+                : m.failedRoutes
+                  ? 'On backup'
+                  : busy
+                    ? 'Busy'
+                    : 'Healthy'}
             </em>
           </h2>
           <div className="figures">
             <div>
-              <strong>{fmtPct01(m.connectivity)}</strong>Demand served
+              <strong>{fmtPct01(m.connectivity)}</strong>Traffic delivered
             </div>
             <div>
-              <strong>{m.failedRoutes}</strong>Failed routes
+              <strong>{m.failedRoutes}</strong>Routes offline
             </div>
             <div>
-              <strong>{fmtPct01(m.reroutedShare)}</strong>Rerouted
+              <strong>{fmtPct01(m.reroutedShare)}</strong>On backups
             </div>
           </div>
+          <div className="delivery">
+            <div style={{ width: fmtPct01(m.connectivity - m.reroutedShare) }} />
+            <div style={{ width: fmtPct01(m.reroutedShare) }} />
+          </div>
+          {idle ? (
+            <p>Drag to rotate. Select a city or cable to test a failure.</p>
+          ) : (
+            <div className="explanation" aria-live="polite">
+              <b>
+                {last
+                  ? routeName(last.id) +
+                    (last.kind.startsWith('recover')
+                      ? ' restored'
+                      : last.kind === 'surge'
+                        ? ' traffic surge'
+                        : ' offline')
+                  : 'Waiting for the first failure'}
+              </b>
+              <p>
+                {m.unservedShare > 0
+                  ? fmtPct01(m.unservedShare) + ' of traffic can’t reach its destination.'
+                  : detours.length
+                    ? 'All traffic still gets through on backup routes.'
+                    : 'All traffic is reaching its destination.'}
+                {busy > 0
+                  ? ' ' + busy + (busy === 1 ? ' route is' : ' routes are') + ' at least 80% full.'
+                  : ''}
+              </p>
+              {demo && cut && s.failures.length === 1 && (
+                <button
+                  className="repair"
+                  onClick={() => {
+                    if (s.simT < 2) s.setSimT(2);
+                    s.recover('edge', 'e-tat-n1');
+                  }}
+                >
+                  <Wrench />
+                  Repair cable
+                </button>
+              )}
+              {demo && !cut && m.failedRoutes === 0 && (
+                <p>Traffic is back on the direct {edgeById('e-tat-n1')!.latencyMs} ms route.</p>
+              )}
+            </div>
+          )}
         </section>
         <nav>
           {['Scenarios', 'Explore', 'Activity'].map((t) => (
@@ -199,10 +312,42 @@ export function World() {
           ))}
         </nav>
         <section className="scroll" key={pick?.id || tab}>
+          {detours.some((p) => !edge || edge.id === p.source) &&
+            ((tab === 'Activity' && !pick) ||
+              (tab === 'Scenarios' && !pick) ||
+              (edge && offline)) && (
+              <div className="backups">
+                <h3>Where traffic went</h3>
+                {detours
+                  .filter((p) => !edge || edge.id === p.source)
+                  .slice(0, tab === 'Activity' ? detours.length : 3)
+                  .map((p, i) => (
+                    <div className="path" key={i}>
+                      <div>
+                        {p.via.map(place).join(' → ')}
+                        <small>
+                          {Math.round((100 * p.amount) / edgeById(p.source)!.demand)}% of the
+                          original route’s traffic
+                        </small>
+                      </div>
+                      <b>
+                        {p.latencyMs} ms
+                        <small>
+                          {p.latencyMs >= edgeById(p.source)!.latencyMs ? '+' : ''}
+                          {p.latencyMs - edgeById(p.source)!.latencyMs} ms
+                        </small>
+                      </b>
+                    </div>
+                  ))}
+                {tab !== 'Activity' && detours.length > 3 && (
+                  <button onClick={() => go('Activity')}>All backup paths</button>
+                )}
+              </div>
+            )}
           {pick && item ? (
             <div className="detail">
               <h2>
-                {item.label}
+                {routeName(item.id)}
                 <button aria-label="Close" onClick={() => s.select(null)}>
                   <X />
                 </button>
@@ -213,15 +358,16 @@ export function World() {
               <p>{edge ? edge.corridor : node && REGION_LABEL[node.region]}</p>
               {edge && (
                 <p>
-                  {edge.latencyMs} ms delay · {fmtPct01(edges[edge.id].util)} utilized
+                  {edge.latencyMs} ms normal delay · {fmtPct01(edges[edge.id].util)} capacity used
                 </p>
               )}
               <p>
-                {item.demand} units of demand · {item.capacity} capacity
+                Normal load is {item.demand} of {item.capacity} simulated traffic units.
               </p>
               <div className="row">
                 <button
                   className="blue"
+                  disabled={!!blocked}
                   onClick={() =>
                     offline ? s.recover(pick.kind, pick.id) : s.takeOffline(pick.kind, pick.id)
                   }
@@ -234,9 +380,7 @@ export function World() {
                   </button>
                 )}
               </div>
-              {edge && [edge.from, edge.to].some((i) => nodes[i] === 'failed') && (
-                <p>Restore the failed endpoint to reopen this route.</p>
-              )}
+              {blocked && <p>Restore {place(blocked)} first to reopen this route.</p>}
               <h3>{node ? 'Connected routes' : 'Endpoints'}</h3>
               {(node
                 ? EDGES.filter((e) => e.from === node.id || e.to === node.id)
@@ -346,7 +490,7 @@ export function World() {
             </div>
           ) : (
             <>
-              <p>Choose a scenario to start a simulation.</p>
+              <p>{idle ? 'Choose a failure to simulate.' : 'Start another simulation'}</p>
               {SCENARIOS.map((sc, i) => {
                 const Icon = icons[i] ?? Globe2;
                 return (
@@ -354,19 +498,13 @@ export function World() {
                     className="entry"
                     key={sc.id}
                     aria-pressed={s.scenarioId === sc.id}
-                    onClick={() => {
-                      s.loadScenario(sc.id);
-                      s.setPlaying(true);
-                      const first = scenarioSteps(sc.id)[0];
-                      if (first) focus(first.id);
-                      if (matchMedia('(max-width:850px)').matches) window.scrollTo(0, 0);
-                    }}
+                    onClick={() => start(sc.id)}
                   >
                     <i>
                       <Icon />
                     </i>
                     <div>
-                      {title(sc.title)}
+                      {names[sc.id]}
                       <small>{sc.premise}</small>
                     </div>
                     <Play />

@@ -14,18 +14,23 @@ export function latLonToVec3(lat: number, lon: number, r = GLOBE_R): THREE.Vecto
 }
 
 /** Follow a great circle, adding a smooth arc above the surface even on long crossings. */
-export function arcCurve(a: THREE.Vector3, b: THREE.Vector3): THREE.Curve<THREE.Vector3> {
+export function arcCurve(
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  offset = 0,
+): THREE.Curve<THREE.Vector3> {
   const angle = a.angleTo(b);
   const axis = a.clone().cross(b).normalize();
   const height = 0.02 + (0.22 * angle) / Math.PI;
   class RouteArc extends THREE.Curve<THREE.Vector3> {
-    constructor(private readonly elevation:number) {
+    constructor(private readonly elevation: number) {
       super();
     }
     override getPoint(t: number, target = new THREE.Vector3()) {
       return target
         .copy(a)
         .applyAxisAngle(axis, angle * t)
+        .addScaledVector(axis, offset * Math.sin(Math.PI * t))
         .setLength(
           THREE.MathUtils.lerp(a.length(), b.length(), t) + this.elevation * Math.sin(Math.PI * t),
         );
