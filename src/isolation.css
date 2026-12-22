@@ -1,0 +1,60 @@
+.abc .instances {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 20px 0 30px;
+}
+.abc .instances p {
+  min-height: auto;
+  margin-bottom: 5px;
+}
+.abc .instances a {
+  font-size: 14px;
+}
+.abc .up {
+  color: #7ff8d9;
+}
+.abc .down {
+  color: #ff958e;
+}
+.abc progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #57e4cb;
+}
+.abc table {
+  width: 100%;
+  background: #102540;
+  border-radius: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.abc td,
+.abc th {
+  text-align: center;
+  padding: 11px 8px;
+}
+.abc th:first-child {
+  text-align: left;
+}
+.abc tbody th,
+.abc td {
+  border-top: 1px solid #264765;
+}
+.abc td {
+  color: #afc9e8;
+}
+.abc b {
+  color: #fff;
+}
+@media (max-width: 900px) {
+  .abc .instances {
+    grid-template-columns: 1fr;
+  }
+  .abc table {
+    font-size: 13px;
+  }
+  .abc td,
+  .abc th {
+    padding: 7px 3px;
+  }
+}

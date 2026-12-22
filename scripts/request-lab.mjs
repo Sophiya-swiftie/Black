@@ -5,6 +5,7 @@ import { preview } from 'vite';
 import { experiment } from './relay.mjs';
 import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { isolation } from './isolation.mjs';
 
 const host = '127.0.0.1';
 const port = 4178;
@@ -23,7 +24,9 @@ async function checkListener() {
   } catch (err) {
     if (err.cause?.code === 'ECONNREFUSED') return;
   }
-  console.error('Cannot confirm BLANKIN on port 4178. Check the existing listener before restarting.');
+  console.error(
+    'Cannot confirm BLANKIN on port 4178. Check the existing listener before restarting.',
+  );
   process.exit(1);
 }
 await checkListener();
@@ -108,6 +111,10 @@ async function api(req, res, next) {
   const action = req.url.slice('/api/lab/'.length);
   if (req.headers.host !== host + ':' + port) return json(res, {}, 403);
   if (req.method === 'GET' && action === 'status') return json(res, { lab: true, delay });
+  if (req.method === 'GET' && (action === 'sites' || action === 'sites/log')) {
+    if (req.headers['x-blankin'] !== 'demo') return json(res, {}, 403);
+    return json(res, await isolation(false, action === 'sites/log'));
+  }
   if (req.method === 'GET' && action === 'chaos') {
     try {
       return json(res, JSON.parse(await readFile('chaos-progress.local', 'utf8')));
@@ -119,6 +126,10 @@ async function api(req, res, next) {
   }
   if (req.method !== 'POST' || req.headers.origin !== origin || req.headers['x-blankin'] !== 'demo')
     return json(res, {}, 403);
+  if (action === 'sites') {
+    const result = await isolation(true);
+    return result ? json(res, result) : json(res, { error: 'Already running' }, 409);
+  }
   if (action === 'relay') {
     if (api.testing) return json(res, { error: 'Test already running' }, 409);
     api.testing = true;

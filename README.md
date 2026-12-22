@@ -1,5 +1,13 @@
 # BLANKIN
 
+## Live A / B / C isolation test
+
+Run `npm ci` once with Node 24, then `npm run lab`. Open [the live monitor](http://127.0.0.1:4178/?lab&sites). The first visit starts three site servers on separate loopback ports. Each card links to the BLANKIN site served by that process. GitHub Pages can link to the lab but cannot run the servers. An older running lab must be stopped once before loading updated server code.
+
+Select **Run isolation test**. The lab checks 100 responses per server before injecting a fault. It terminates its own A process and checks for connection refusal. A circuit breaker suppresses the next 99 scheduled A requests. B and C continue their own independent checks without inheriting A's traffic. The lab starts a new A process on the original port and checks recovery. **Download request log** saves the last run, including timestamps, PIDs, bytes, status and request duration.
+
+Requests alternate between the built HTML page and the logo. A valid response must come from the expected PID and replica, return HTTP 200 and match the actual file bytes. The pass criterion covers response correctness, B/C process continuity and recovery. Compare p95 times separately. The requests are automated and local. A deliberate process stop tests isolation, with no assumption that B and C would survive a shared host failure or that A's users remain served. Stop the supervisor with Ctrl+C to close its child servers.
+
 ## One million requests · controlled chaos experiment
 
 [Replay the recorded run](https://sophiya-swiftie.github.io/Black/?lab&chaos). Select **Primary stopped** to inspect how much traffic stayed off the backup, then **Corrupt readings** to see why an HTTP 200 from a server can still be unsafe to use.
