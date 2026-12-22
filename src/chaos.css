@@ -1,0 +1,127 @@
+.chaos {
+  font-variant-numeric: tabular-nums;
+}
+.chaos article p {
+  min-height: 0;
+  font-size: 16px;
+}
+.chaos .runhead {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.chaos strong {
+  font-size: clamp(22px, 3vw, 32px);
+  letter-spacing: -0.04em;
+}
+.chaos .runhead button {
+  margin-left: auto;
+}
+.chaos .outcomes,
+.chaos .servers,
+.chaos .classgrid {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+}
+.chaos .outcomes {
+  grid-template-columns: repeat(4, 1fr);
+}
+.chaos .outcomes b {
+  display: block;
+  font-size: 24px;
+}
+.chaos .outcomes div:nth-child(2) small {
+  color: #ffcd83;
+}
+.chaos .outcomes div:nth-child(3) small {
+  color: #ff9984;
+}
+.chaos .outcomes div:last-child small {
+  color: #c6d7fc;
+}
+.chaos .resultbar,
+.chaos .slots {
+  display: flex;
+  background: #293e5b;
+  overflow: hidden;
+  border-radius: 8px;
+  height: 12px;
+}
+.chaos .resultbar i:first-child,
+.chaos .slots .used {
+  background: #5ee7d4;
+}
+.chaos .resultbar i:nth-child(2) {
+  background: #ffcd83;
+}
+.chaos .resultbar i:nth-child(3) {
+  background: #ff9984;
+}
+.chaos .resultbar i:last-child {
+  background: #c6d7fc;
+}
+.chaos nav {
+  margin: 22px 0 12px;
+}
+.chaos nav button {
+  flex: 1;
+  white-space: nowrap;
+}
+.chaos .servers {
+  grid-template-columns: 1fr 1fr;
+}
+.chaos .servers > div {
+  background: #071426;
+  border-radius: 14px;
+  padding: 16px;
+}
+.chaos .slots {
+  gap: 3px;
+  background: none;
+  margin: 10px 0;
+}
+.chaos .slots i {
+  flex: 1;
+  background: #344966;
+  border-radius: 3px;
+}
+.chaos .classgrid {
+  grid-template-columns: 1.2fr repeat(3, 1fr);
+  gap: 6px 12px;
+  text-align: right;
+  text-transform: capitalize;
+}
+.chaos .classgrid > b:first-child,
+.chaos .chaosrow span:first-child {
+  text-align: left;
+}
+.chaos .chaosrow {
+  display: contents;
+}
+.chaos .chaosrow span {
+  padding: 9px 0;
+  border-top: 1px solid #2d4869;
+}
+@media (max-width: 700px) {
+  .chaos .outcomes {
+    grid-template-columns: 1fr 1fr;
+  }
+  .chaos .servers {
+    grid-template-columns: 1fr;
+  }
+  .chaos .classgrid {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .chaos .runhead button {
+    margin: 0;
+  }
+  .chaos .runhead {
+    gap: 6px;
+  }
+  .chaos article p {
+    font-size: 14px;
+  }
+}

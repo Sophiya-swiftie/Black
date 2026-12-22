@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import '@fontsource-variable/manrope';
 import './requests.css';
+import Chaos from './Chaos';
 const names = {
   guest: 'Guest Wi-Fi',
   library: 'Library access',
@@ -193,7 +194,9 @@ function Relay({ live }: { live: boolean }) {
   );
 }
 export default function RequestLab() {
-  const [relay, select] = useState(true);
+  const [tab, select] = useState(
+    new URLSearchParams(location.search).has('chaos') ? 'chaos' : 'relay',
+  );
   const [live, connect] = useState(false),
     [busy, setBusy] = useState(false),
     [down, stop] = useState(false);
@@ -263,20 +266,27 @@ export default function RequestLab() {
         <a href="./">← Campus</a>
       </header>
       <nav>
-        <button aria-pressed={relay} disabled={busy} onClick={() => select(true)}>
+        <button aria-pressed={tab === 'relay'} disabled={busy} onClick={() => select('relay')}>
           Failover & overload
         </button>
-        <button aria-pressed={!relay} onClick={() => select(false)}>
+        <button aria-pressed={tab === 'queue'} onClick={() => select('queue')}>
           Priority queue
         </button>
+        <button aria-pressed={tab === 'chaos'} disabled={busy} onClick={() => select('chaos')}>
+          1M chaos test
+        </button>
       </nav>
-      <small>
-        {live ? '● LIVE • 127.0.0.1' : local ? 'LOCAL HTTP LAB' : 'HTTP LAB • SAVED EXAMPLE'}
-      </small>
-      <div hidden={!relay}>
+      {tab === 'chaos' ? (
+        <Chaos local={local} />
+      ) : (
+        <small>
+          {live ? '● LIVE • 127.0.0.1' : local ? 'LOCAL HTTP LAB' : 'HTTP LAB • SAVED EXAMPLE'}
+        </small>
+      )}
+      <div hidden={tab !== 'relay'}>
         <Relay live={live} />
       </div>
-      <div hidden={relay}>
+      <div hidden={tab !== 'queue'}>
         <h1>Who gets served first?</h1>
         <p>
           One worker handles five HTTP requests. Each lookup adds a deliberate 400 ms delay. Guest

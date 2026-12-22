@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
 import { preview } from 'vite';
 import { experiment } from './relay.mjs';
+import { readFile } from 'node:fs/promises';
 
 const host = '127.0.0.1';
 const port = 4178;
@@ -81,6 +82,15 @@ async function api(req, res, next) {
   const action = req.url.slice('/api/lab/'.length);
   if (req.headers.host !== host + ':' + port) return json(res, {}, 403);
   if (req.method === 'GET' && action === 'status') return json(res, { lab: true, delay });
+  if (req.method === 'GET' && action === 'chaos') {
+    try {
+      return json(res, JSON.parse(await readFile('chaos-progress.local', 'utf8')));
+    } catch (e) {
+      if (e.code === 'ENOENT')
+        return json(res, JSON.parse(await readFile('public/chaos-example.json', 'utf8')));
+      return json(res, { error: 'Snapshot unavailable' }, 503);
+    }
+  }
   if (req.method !== 'POST' || req.headers.origin !== origin || req.headers['x-blankin'] !== 'demo')
     return json(res, {}, 403);
   if (action === 'relay') {

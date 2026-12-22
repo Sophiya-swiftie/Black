@@ -14,6 +14,8 @@
     "dev": "vite",
     "lab": "npm run build && node scripts/request-lab.mjs",
     "test:lab": "node --test tests/relay.test.mjs",
+    "chaos": "node scripts/chaos.mjs",
+    "test:chaos": "node scripts/chaos.mjs --check",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -49,6 +51,7 @@
     "prettier": "^3.6.0",
     "typescript": "~5.9.0",
     "typescript-eslint": "^8.0.0",
+    "undici": "^7.30.5",
     "vite": "^8.3.0",
     "vitest": "^3.2.0"
   },

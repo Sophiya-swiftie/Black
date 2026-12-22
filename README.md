@@ -1,5 +1,27 @@
 # BLANKIN
 
+## One million requests · controlled chaos experiment
+
+[Replay the recorded run](https://sophiya-swiftie.github.io/Black/?lab&chaos). Select **Primary stopped** to inspect how much traffic stayed off the backup, then **Corrupt readings** to see why an HTTP 200 from a server can still be unsafe to use.
+
+To reproduce on one computer, install Node 24 and run `npm ci`. Start `npm run lab` in one terminal, open [the local dashboard](http://127.0.0.1:4178/?lab&chaos), then run `npm run chaos` in a second terminal. Keep both open while the experiment finishes. The dashboard reads a snapshot every two seconds. Replay selects phases from a recording without sending more load. Use `npm run test:chaos` for a 5,000-request check that leaves the recorded results untouched.
+
+**Hypothesis** — when A fails, the gateway can keep B at eight or fewer simultaneous requests while protecting emergency reads. We count denials as unserved, even when intentional. We check B again after each phase. The data integrity test expects no invalid reading to be returned as a successful response.
+
+The client and gateway share a process. A and B are independent Node HTTP server processes. All connections use fixed loopback destinations. The workload contains 1,000,000 HTTP GETs to the gateway in five groups of 200,000, with 5% emergency, 15% essential and 80% normal requests. Each client waits for a response before sending another. The busiest phase uses 64 concurrent clients. Forwarded requests and health probes are additional internal calls.
+
+| Phase | Controlled change | Evidence to inspect |
+|---|---|---|
+| Healthy | 16 clients, A has 24 slots | Baseline delivery and delay |
+| Traffic surge | 64 clients, no overflow to B | Extra work gets HTTP 429 with a retry hint |
+| Primary stopped | Shut down A and verify connection refusal before the burst | B accepts only emergency and essential traffic. Two of eight slots are reserved for emergencies. Check each class for rejections |
+| Corrupt readings | Restart A, inflate capacity from 100 to 1,000 Mbps for IDs divisible by seven | The gateway validates the known specification and rejects mismatches with 502. No retry is sent to B |
+| Restored | Restart A with clean records and 16 clients | Compare with the healthy phase and inspect the fresh B probe |
+
+The gateway enforces these caps before forwarding. They are experiment settings, not measured hardware limits. Both the fault schedule and service mix are deterministic. Timing and admission counts vary. Response time includes fast rejections. The run demonstrates application admission control, not a guarantee against hardware failure, a million simultaneous users or a public internet benchmark.
+
+The lab writes `chaos-progress.local` during a full run and replaces `public/chaos-example.json` only on completion. The JSON contains class counts, high-water marks, per-phase timing, samples, and health checks. A lock prevents overlapping runs.
+
 ## Live HTTP failover demo
 
 Run `npm ci` once with Node.js 22.12+ or Node.js 24. Run `npm run lab` and open [the local lab](http://127.0.0.1:4178/?lab). Leave the terminal running. Stop with Ctrl+C. [GitHub Pages](https://sophiya-swiftie.github.io/Black/?lab) shows a saved run. The ordinary Vite dev server does not start the lab.
