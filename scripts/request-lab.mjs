@@ -1,0 +1,144 @@
+import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { setTimeout as pause } from 'node:timers/promises';
+import { preview } from 'vite';
+import { experiment } from './relay.mjs';
+
+const host = '127.0.0.1';
+const port = 4178;
+const origin = 'http://' + host + ':' + port;
+const records = {
+  guest: { network: 'Campus Guest', access: 'Visitor' },
+  library: { title: 'Introduction to Networks', copies: 3 },
+  records: { course: 'Networks', room: 'B12' },
+  exams: { exam: 'CS101', session: 'Open' },
+  desk: { desk: 'Campus response', status: 'Available' },
+};
+const priority = { guest: 2, library: 2, records: 1, exams: 0, desk: 0 };
+const delay = 400;
+function json(res, body, status = 200) {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+async function replica(name) {
+  const server = createServer(async (req, res) => {
+    const key = req.url.slice(1);
+    if (!Object.hasOwn(records, key)) return json(res, { error: 'Unknown request' }, 404);
+    await pause(delay);
+    json(res, { server: name, record: records[key] });
+  });
+  await new Promise((ok, fail) => server.once('error', fail).listen(0, host, ok));
+  return { server, url: 'http://' + host + ':' + server.address().port };
+}
+
+let primary = await replica('Primary');
+const backup = await replica('Backup');
+let run,
+  changing = false,
+  busy = false;
+const queue = [];
+async function fetchRecord(base, key) {
+  const r = await fetch(base + '/' + key, { redirect: 'error', signal: AbortSignal.timeout(2000) });
+  if (!r.ok) throw Error('Replica error');
+  const payload = await r.json();
+  if (!payload.record || !['Primary', 'Backup'].includes(payload.server))
+    throw Error('Invalid reply');
+  return payload;
+}
+async function drain() {
+  if (busy) return;
+  busy = true;
+  while (queue.length) {
+    if (run.policy === 'priority')
+      queue.sort((a, b) => priority[a.key] - priority[b.key] || a.arrival - b.arrival);
+    const { key, res, start, arrival } = queue.shift();
+    const dispatch = performance.now();
+    let reason = null;
+    try {
+      const result = await fetchRecord(primary.url, key).catch((err) => {
+        reason = err.cause?.code === 'ECONNREFUSED' ? 'Connection refused' : 'Primary unavailable';
+        return fetchRecord(backup.url, key);
+      });
+      const out = {
+        key,
+        arrival,
+        order: ++run.sent,
+        queueMs: Math.round(dispatch - start),
+        serviceMs: Math.round(performance.now() - dispatch),
+        reason,
+        ...result,
+      };
+      console.log(run.policy, JSON.stringify(out));
+      json(res, out);
+    } catch {
+      json(res, { error: 'Both servers unavailable' }, 503);
+    }
+  }
+  busy = false;
+}
+async function api(req, res, next) {
+  if (!req.url.startsWith('/api/lab/')) return next();
+  const action = req.url.slice('/api/lab/'.length);
+  if (req.headers.host !== host + ':' + port) return json(res, {}, 403);
+  if (req.method === 'GET' && action === 'status') return json(res, { lab: true, delay });
+  if (req.method !== 'POST' || req.headers.origin !== origin || req.headers['x-blankin'] !== 'demo')
+    return json(res, {}, 403);
+  if (action === 'relay') {
+    if (api.testing) return json(res, { error: 'Test already running' }, 409);
+    api.testing = true;
+    try {
+      const time = new Date().toISOString();
+      const results = [];
+      for (const guard of [false, true]) results.push(await experiment(records, guard));
+      return json(res, { time, results });
+    } finally {
+      api.testing = false;
+    }
+  }
+  const start = action.match(/^start\/(fifo|priority)\/(up|down)$/);
+  if (start) {
+    if (
+      changing ||
+      busy ||
+      queue.length ||
+      (run && run.seen.size < 5 && Date.now() - run.time < 8000)
+    )
+      return json(res, { error: 'Run in progress. Retry in eight seconds.' }, 409);
+    changing = true;
+    try {
+      if (start[2] === 'down' && primary.server.listening)
+        await new Promise((resolve) => primary.server.close(resolve));
+      if (start[2] === 'up' && !primary.server.listening) primary = await replica('Primary');
+      run = { token: randomUUID(), policy: start[1], seen: new Set(), sent: 0, time: Date.now() };
+      console.log('Starting', run.policy, 'primary', primary.url, start[2], 'backup', backup.url);
+      return json(res, { token: run.token });
+    } finally {
+      changing = false;
+    }
+  }
+  if (
+    changing ||
+    !run ||
+    req.headers['x-run'] !== run.token ||
+    !Object.hasOwn(records, action) ||
+    run.seen.has(action)
+  )
+    return json(res, { error: 'Invalid or duplicate request' }, 409);
+  run.seen.add(action);
+  queue.push({ key: action, res, start: performance.now(), arrival: run.seen.size });
+  void drain();
+}
+await preview({
+  preview: { host, port, strictPort: true, open: false, cors: false },
+  plugins: [
+    {
+      name: 'blankin-loopback-lab',
+      configurePreviewServer(app) {
+        app.middlewares.use((req, res, next) =>
+          api(req, res, next).catch(() => json(res, { error: 'Lab error' }, 500)),
+        );
+      },
+    },
+  ],
+});
+console.log('BLANKIN HTTP lab → ' + origin + '/?lab');

@@ -1,0 +1,211 @@
+{
+  "time": "2026-12-22T22:20:45.779Z",
+  "results": [
+    {
+      "guard": false,
+      "peak": 3,
+      "peakWaiting": 0,
+      "probe": {
+        "key": "desk",
+        "status": 200,
+        "data": {
+          "desk": "Campus response",
+          "status": "Available"
+        },
+        "ms": 611
+      },
+      "events": [
+        "A forwarded a guest lookup · HTTP 200",
+        "A stopped · connection refused",
+        "Gateway diverted the burst to B",
+        "Post-burst desk lookup via B · HTTP 200"
+      ],
+      "requests": [
+        {
+          "key": "guest",
+          "status": 200,
+          "data": {
+            "network": "Campus Guest",
+            "access": "Visitor"
+          },
+          "ms": 614
+        },
+        {
+          "key": "library",
+          "status": 200,
+          "data": {
+            "title": "Introduction to Networks",
+            "copies": 3
+          },
+          "ms": 611
+        },
+        {
+          "key": "guest",
+          "status": 503,
+          "reason": "Both origin workers occupied",
+          "ms": 8
+        },
+        {
+          "key": "library",
+          "status": 503,
+          "reason": "Both origin workers occupied",
+          "ms": 9
+        },
+        {
+          "key": "guest",
+          "status": 503,
+          "reason": "Both origin workers occupied",
+          "ms": 12
+        },
+        {
+          "key": "library",
+          "status": 503,
+          "reason": "Both origin workers occupied",
+          "ms": 7
+        },
+        {
+          "key": "guest",
+          "status": 503,
+          "reason": "Both origin workers occupied",
+          "ms": 7
+        },
+        {
+          "key": "library",
+          "status": 503,
+          "reason": "Both origin workers occupied",
+          "ms": 7
+        },
+        {
+          "key": "guest",
+          "status": 503,
+          "reason": "Both origin workers occupied",
+          "ms": 7
+        },
+        {
+          "key": "library",
+          "status": 503,
+          "reason": "Both origin workers occupied",
+          "ms": 8
+        },
+        {
+          "key": "exams",
+          "status": 503,
+          "reason": "Both origin workers occupied",
+          "ms": 8
+        },
+        {
+          "key": "desk",
+          "status": 503,
+          "reason": "Both origin workers occupied",
+          "ms": 6
+        }
+      ]
+    },
+    {
+      "guard": true,
+      "peak": 2,
+      "peakWaiting": 2,
+      "probe": {
+        "key": "desk",
+        "status": 200,
+        "data": {
+          "desk": "Campus response",
+          "status": "Available"
+        },
+        "ms": 611
+      },
+      "events": [
+        "A forwarded a guest lookup · HTTP 200",
+        "A stopped · connection refused",
+        "Gateway diverted the burst to B",
+        "Post-burst desk lookup via B · HTTP 200"
+      ],
+      "requests": [
+        {
+          "key": "guest",
+          "status": 200,
+          "data": {
+            "network": "Campus Guest",
+            "access": "Visitor"
+          },
+          "ms": 611
+        },
+        {
+          "key": "library",
+          "status": 200,
+          "data": {
+            "title": "Introduction to Networks",
+            "copies": 3
+          },
+          "ms": 611
+        },
+        {
+          "key": "guest",
+          "status": 429,
+          "reason": "Relay busy · retry later",
+          "ms": 4
+        },
+        {
+          "key": "library",
+          "status": 429,
+          "reason": "Relay busy · retry later",
+          "ms": 4
+        },
+        {
+          "key": "guest",
+          "status": 429,
+          "reason": "Relay busy · retry later",
+          "ms": 3
+        },
+        {
+          "key": "library",
+          "status": 429,
+          "reason": "Relay busy · retry later",
+          "ms": 2
+        },
+        {
+          "key": "guest",
+          "status": 429,
+          "reason": "Relay busy · retry later",
+          "ms": 3
+        },
+        {
+          "key": "library",
+          "status": 429,
+          "reason": "Relay busy · retry later",
+          "ms": 3
+        },
+        {
+          "key": "guest",
+          "status": 429,
+          "reason": "Relay busy · retry later",
+          "ms": 3
+        },
+        {
+          "key": "library",
+          "status": 429,
+          "reason": "Relay busy · retry later",
+          "ms": 3
+        },
+        {
+          "key": "exams",
+          "status": 200,
+          "data": {
+            "exam": "CS101",
+            "session": "Open"
+          },
+          "ms": 1050
+        },
+        {
+          "key": "desk",
+          "status": 200,
+          "data": {
+            "desk": "Campus response",
+            "status": "Available"
+          },
+          "ms": 1053
+        }
+      ]
+    }
+  ]
+}

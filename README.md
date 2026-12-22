@@ -1,5 +1,18 @@
 # BLANKIN
 
+## Live HTTP failover demo
+
+Run `npm ci` once with Node.js 22.12+ or Node.js 24. Run `npm run lab` and open [the local lab](http://127.0.0.1:4178/?lab). Leave the terminal running. Stop with Ctrl+C. [GitHub Pages](https://sophiya-swiftie.github.io/Black/?lab) shows a saved run. The ordinary Vite dev server does not start the lab.
+
+1. Choose **Failover & overload → Run failover test**. Each of two passes starts two HTTP forwarding servers and one origin on separate loopback ports. A real GET through A must succeed. The lab closes A's listener. A refused connection triggers failover to B.
+2. The local gateway sends ten background lookups and two critical lookups about 18 ms apart. Each origin lookup holds one of two slots for 600 ms. The unrestricted relay forwards everything. The origin returns 503 for excess work. In the protected pass B admits two requests at once, reserves two waiting places for critical reads and returns 429 with Retry-After of two seconds for excess work. Rejected requests remain unserved.
+3. Expand **Inspect 12 requests and failover log**. Check the two last responses and the fresh desk request after the burst. Download the JSON or show the terminal log. The browser sends one control POST per test. The 12 GETs per pass run inside the local gateway.
+4. Choose **Priority queue → Run 10 requests** to see individual browser requests in Developer Tools → Network. Compare arrival order and non-preemptive priority order. Check **Stop primary for both passes** to exercise a separate pair of local lookup servers. Uncheck and rerun to restore the primary. Keep the tab visible. The fixed 400 ms work delay and 1,400 ms target belong only to this demonstration.
+
+The servers share a Node.js process and one computer. The requests are real, the service records are fictional and the limits are deliberately small. This demonstrates application admission control, queueing and failover. It does not test hardware routers, bandwidth at the IP layer or independent machine failures. Even the unrestricted relay can answer after the burst. Compare the service failures during it. A larger critical burst can exhaust the protected queue too.
+
+Run `npm run test:lab` for a loopback integration test. The deliberately timed example assumes an otherwise responsive machine. The lab uses fixed destinations and does not send traffic to external systems.
+
 [Present the interactive case study](https://sophiya-swiftie.github.io/Black/?brief) · [Slides PDF](docs/BLANKIN.pdf) · [Speaker notes and assessment](docs/JUDGES.md)
 
 **IGNITE 2026 · Problem statement 8**

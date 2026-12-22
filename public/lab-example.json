@@ -1,0 +1,148 @@
+{
+  "time": "2026-12-22T22:20:55.049Z",
+  "offline": true,
+  "fifo": [
+    {
+      "key": "guest",
+      "arrival": 1,
+      "order": 1,
+      "queueMs": 0,
+      "serviceMs": 410,
+      "reason": "Connection refused",
+      "server": "Backup",
+      "record": {
+        "network": "Campus Guest",
+        "access": "Visitor"
+      },
+      "elapsed": 415
+    },
+    {
+      "key": "library",
+      "arrival": 2,
+      "order": 2,
+      "queueMs": 366,
+      "serviceMs": 408,
+      "reason": "Connection refused",
+      "server": "Backup",
+      "record": {
+        "title": "Introduction to Networks",
+        "copies": 3
+      },
+      "elapsed": 780
+    },
+    {
+      "key": "records",
+      "arrival": 3,
+      "order": 3,
+      "queueMs": 721,
+      "serviceMs": 409,
+      "reason": "Connection refused",
+      "server": "Backup",
+      "record": {
+        "course": "Networks",
+        "room": "B12"
+      },
+      "elapsed": 1135
+    },
+    {
+      "key": "exams",
+      "arrival": 4,
+      "order": 4,
+      "queueMs": 1084,
+      "serviceMs": 407,
+      "reason": "Connection refused",
+      "server": "Backup",
+      "record": {
+        "exam": "CS101",
+        "session": "Open"
+      },
+      "elapsed": 1497
+    },
+    {
+      "key": "desk",
+      "arrival": 5,
+      "order": 5,
+      "queueMs": 1444,
+      "serviceMs": 405,
+      "reason": "Connection refused",
+      "server": "Backup",
+      "record": {
+        "desk": "Campus response",
+        "status": "Available"
+      },
+      "elapsed": 1854
+    }
+  ],
+  "priority": [
+    {
+      "key": "guest",
+      "arrival": 1,
+      "order": 1,
+      "queueMs": 0,
+      "serviceMs": 410,
+      "reason": "Connection refused",
+      "server": "Backup",
+      "record": {
+        "network": "Campus Guest",
+        "access": "Visitor"
+      },
+      "elapsed": 415
+    },
+    {
+      "key": "exams",
+      "arrival": 4,
+      "order": 2,
+      "queueMs": 263,
+      "serviceMs": 420,
+      "reason": "Connection refused",
+      "server": "Backup",
+      "record": {
+        "exam": "CS101",
+        "session": "Open"
+      },
+      "elapsed": 689
+    },
+    {
+      "key": "desk",
+      "arrival": 5,
+      "order": 3,
+      "queueMs": 638,
+      "serviceMs": 422,
+      "reason": "Connection refused",
+      "server": "Backup",
+      "record": {
+        "desk": "Campus response",
+        "status": "Available"
+      },
+      "elapsed": 1064
+    },
+    {
+      "key": "records",
+      "arrival": 3,
+      "order": 4,
+      "queueMs": 1152,
+      "serviceMs": 408,
+      "reason": "Connection refused",
+      "server": "Backup",
+      "record": {
+        "course": "Networks",
+        "room": "B12"
+      },
+      "elapsed": 1565
+    },
+    {
+      "key": "library",
+      "arrival": 2,
+      "order": 5,
+      "queueMs": 1616,
+      "serviceMs": 410,
+      "reason": "Connection refused",
+      "server": "Backup",
+      "record": {
+        "title": "Introduction to Networks",
+        "copies": 3
+      },
+      "elapsed": 2030
+    }
+  ]
+}
