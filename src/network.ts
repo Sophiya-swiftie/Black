@@ -1,6 +1,19 @@
 export type Site = { name: string; x: number; y: number; down?: boolean };
 export type Cable = { a: number; b: number; mb: number; ms: number; pct: number };
-export type Flow = { name: string; a: number; b: number; mb: number; p: number };
+export type Flow = {
+  name: string;
+  a: number;
+  b: number;
+  mb: number;
+  p: number;
+  min?: number;
+  max?: number;
+  down?: boolean;
+};
+export const limits = (f: Flow) => ({
+  min: f.min ?? Math.ceil(f.mb * [0.4, 0.3, 0.1][f.p]),
+  max: f.max ?? [25, 60, 150][f.p],
+});
 export type Net = { sites: Site[]; links: Cable[]; flows: Flow[] };
 export const levels = ['Emergency', 'Essential', 'Normal'];
 export const cable = (a: number, b: number, mb = 100, ms = 4): Cable => ({
@@ -47,7 +60,7 @@ export const capacity = (l: Cable) => (l.mb * l.pct) / 100;
 export function route(n: Net, priority = true) {
   const used = n.links.map(() => 0),
     pressure = [...used];
-  function path(f: Flow, min: number) {
+  function path(f: Flow, min: number, empty = false) {
     const d = n.sites.map(() => Infinity),
       prev: number[] = [],
       seen = new Set<number>();
@@ -61,7 +74,7 @@ export function route(n: Net, priority = true) {
       seen.add(u);
       n.links.forEach((l, i) => {
         const v = l.a === u ? l.b : l.b === u ? l.a : -1;
-        const room = capacity(l) - used[i];
+        const room = capacity(l) - (empty ? 0 : used[i]);
         if (v < 0 || n.sites[v].down || room <= 0 || room < min) return;
         if (d[u] + l.ms < d[v]) {
           prev[v] = i;
@@ -78,24 +91,75 @@ export function route(n: Net, priority = true) {
     }
     return ids;
   }
+  const delay = (ids: number[]) => ids.reduce((t, i) => t + n.links[i].ms, 0);
+  const owners = n.links.map(() => [] as string[]);
   const rows = n.flows
     .map((f, id) => ({ f, id }))
     .sort((a, b) => (priority ? a.f.p - b.f.p : 0))
     .map(({ f, id }) => {
+      const { min, max } = limits(f);
+      const direct = path(f, 0, true);
       const first = path(f, priority ? f.mb : 0);
-      const ids = first.length ? first : path(f, 0);
+      let ids = first;
+      if (priority && (!first.length || delay(first) > max)) {
+        // The best feasible rate must be a residual capacity or the requested rate.
+        const rates = [
+          ...new Set(
+            n.links.map((l, i) => capacity(l) - used[i]).filter((x) => x >= min && x < f.mb),
+          ),
+        ].sort((a, b) => b - a);
+        ids = [];
+        for (const rate of rates) {
+          const candidate = path(f, rate);
+          if (candidate.length && delay(candidate) <= max) {
+            ids = candidate;
+            break;
+          }
+        }
+      }
+      if (f.down) ids = [];
       const mb = ids.length ? Math.min(f.mb, ...ids.map((i) => capacity(n.links[i]) - used[i])) : 0;
+      const ms = delay(ids);
+      const success = mb >= min && ms <= max;
+      const short = path(f, min);
+      const binding = ids.length && mb < f.mb ? ids : direct;
+      const tight = binding
+        .slice()
+        .sort((a, b) => capacity(n.links[a]) - used[a] - (capacity(n.links[b]) - used[b]))[0];
+      const link = n.links[tight];
+      const constraint = link
+        ? `${n.sites[link.a].name} – ${n.sites[link.b].name} has ${+(capacity(link) - used[tight]).toFixed(2)} Mbps free${owners[tight].length ? ' after ' + owners[tight].join(', ') : ''}.`
+        : '';
+      const reason = f.down
+        ? 'The service endpoint is offline.'
+        : n.sites[f.a].down || n.sites[f.b].down
+          ? 'An endpoint router is offline.'
+          : !direct.length
+            ? 'No working cable path connects the endpoints.'
+            : !ids.length && short.length
+              ? `The fastest path with ${min} Mbps needs ${delay(short)} ms, above the ${max} ms limit. ${constraint}`
+              : !ids.length
+                ? `No path has the minimum ${min} Mbps. ${constraint}`
+                : !success
+                  ? 'This shortest path misses the service requirements.'
+                  : mb < f.mb
+                    ? `Reduced by ${+(f.mb - mb).toFixed(2)} Mbps to fit the available capacity within ${max} ms. ${constraint}`
+                    : String(ids) !== String(direct)
+                      ? `The faster path lacks capacity. ${constraint} This route meets both targets.`
+                      : 'Fastest available path with the requested bandwidth.';
       for (const i of ids) {
         used[i] += mb;
         pressure[i] += f.mb;
+        owners[i].push(f.name + ' (' + levels[f.p] + ', ' + Number(mb.toFixed(2)) + ' Mbps)');
       }
-      return { f, id, ids, mb, ms: ids.reduce((t, i) => t + n.links[i].ms, 0) };
+      return { f, id, ids, mb, ms, success, reason, min, max };
     });
   return { rows, used, pressure };
 }
 export function clean(n: Net): Net {
   return {
     ...n,
+    flows: n.flows.map((f) => ({ ...f, down: false })),
     sites: n.sites.map((s) => ({ ...s, down: false })),
     links: n.links.map((l) => ({ ...l, pct: 100 })),
   };
@@ -152,10 +216,10 @@ export function compareRuns(input: Net, seed: number, count = 100) {
     trials.reduce((sum, t) => loss(t, mode).map((v, i) => sum[i] + v / count), [0, 0, 0]),
   );
 }
-export function cascade(n: Net) {
+export function cascade(n: Net, priority = true) {
   const steps: Net[] = [];
   while (true) {
-    const { pressure } = route(n);
+    const { pressure } = route(n, priority);
     const i = pressure.findIndex((p, j) => p > capacity(n.links[j]));
     if (i < 0) return steps;
     n = cut(n, i);

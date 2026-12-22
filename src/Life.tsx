@@ -1,3 +1,6 @@
+import { Impact, Decisions, Limits, Compare } from './Insights';
+import { assess, describe } from './analysis';
+import { RadioTower, Zap } from 'lucide-react';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Activity,
@@ -29,7 +32,6 @@ import {
   check,
   clean,
   cut,
-  compareRuns,
   cable,
   capacity,
   cascade,
@@ -47,8 +49,8 @@ const summary = (xs: number[]) =>
     .map((x, i) => (x ? fmt(x) + ' Mbps ' + levels[i].toLowerCase() : ''))
     .filter(Boolean)
     .join(', ') || 'No loss';
-type Frame = { n: Net; msg: string };
-const start = { n: sample, msg: 'Campus network loaded' };
+type Frame = { n: Net; msg: string; baseline?: boolean };
+const start = { baseline: true, n: sample, msg: 'Campus network loaded' };
 function sequence(n: Net, msg: string): Frame[] {
   return [
     { n, msg },
@@ -78,16 +80,68 @@ export default function Life() {
   const [at, seek] = useState(frames.length - 1),
     [playing, play] = useState(false);
   const [panel, show] = useState(''),
-    [id, select] = useState(0),
-    [seed, setSeed] = useState(42);
+    [id, select] = useState(0);
   const [pos, place] = useState([100, 90]);
   const [trips, setTrips] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const { n, msg } = frames[at],
     { sites, links, flows } = n;
   const { rows, used, pressure } = route(n);
-  const base = clean(n),
-    normal = route(base);
+  const base = useMemo(() => clean(n), [n]);
+  const previous = frames[at - 1]?.n;
+  const before = frames[at].baseline
+    ? n
+    : previous &&
+        previous.sites.every((v, i) => sites[i]?.name === v.name) &&
+        previous.links.length <= links.length
+      ? previous
+      : base;
+  const data = useMemo(() => assess(before, n), [before, n]);
+  const switched = data.decisions.filter((r) => r.recovery !== null);
+  const [highlight, trace] = useState<number | null>(null);
+  const [phase, setPhase] = useState('');
+  useEffect(() => {
+    trace(null);
+    if (!at) {
+      setPhase('');
+      return;
+    }
+    const recovery = Math.max(0, ...switched.map((r) => r.recovery ?? 0));
+    if (!recovery) {
+      setPhase('');
+      return;
+    }
+    setPhase('Path change detected');
+    const first = setTimeout(() => setPhase('Switching paths'), 520);
+    const done = setTimeout(() => setPhase('Confirmed · ' + recovery + ' ms'), 1100);
+    const end = setTimeout(() => setPhase(''), 3400);
+    return () => {
+      clearTimeout(first);
+      clearTimeout(done);
+      clearTimeout(end);
+    };
+  }, [at, n]);
+  const tracing = highlight === null ? switched : rows.filter((r) => r.id === highlight);
+  const traced = tracing.flatMap((r) => r.ids);
+  function demo() {
+    setTrips(false);
+    append(
+      [
+        { baseline: true, n: sample, msg: 'Ready · exams on the direct path' },
+        { n: cut(sample, 4), msg: 'Block A – Server Room cut · backup active' },
+      ],
+      true,
+    );
+  }
+  function readLimits(form: FormData, mb: number) {
+    const min = Number(form.get('minRate')) || undefined,
+      max = Number(form.get('deadline')) || undefined;
+    if (min && min > mb) {
+      alert('Minimum bandwidth cannot exceed the requested rate.');
+      return null;
+    }
+    return { min, max };
+  }
   const label = (l: Cable) => sites[l.a].name + ' – ' + sites[l.b].name;
   const full = rows.filter((r) => r.mb === r.f.mb).length;
   const lost = rows.filter((r) => !r.mb);
@@ -210,6 +264,10 @@ export default function Life() {
             </small>
           </div>
           <div className="actions">
+            <button className="demo" onClick={demo}>
+              <Zap />
+              Run outage demo
+            </button>
             <button onClick={() => change(base, 'All connections restored', false)}>
               <RotateCcw />
               Restore
@@ -224,6 +282,7 @@ export default function Life() {
             </button>
           </div>
         </section>
+        <Impact data={data} open={() => open('Routing decisions')} />
         <div className="layout">
           <article>
             <div className="tools">
@@ -241,6 +300,12 @@ export default function Life() {
               </button>
             </div>
             <div className="map">
+              {phase && (
+                <div className="phase" aria-live="polite">
+                  <RadioTower />
+                  {phase}
+                </div>
+              )}
               <svg viewBox="0 -20 880 565" aria-label="Interactive campus">
                 {links.map((link, i) => {
                   const a = sites[link.a],
@@ -259,16 +324,30 @@ export default function Life() {
                       : 0;
                   const d = `M${a.x} ${a.y} Q${x} ${y + bend} ${b.x} ${b.y}`;
                   const off = !link.pct || a.down || b.down;
+                  const active = traced.includes(i) && !off;
+                  const carrier =
+                    tracing.find((r) => r.ids.includes(i)) ?? rows.find((r) => r.ids.includes(i));
+                  const hop = carrier?.ids.indexOf(i) ?? -1;
+                  const source = carrier?.ids
+                    .slice(0, hop)
+                    .reduce(
+                      (node, j) => (links[j].a === node ? links[j].b : links[j].a),
+                      carrier.f.a,
+                    );
+                  const reverse = source === link.b;
                   const color = off
-                    ? '#e8435d'
-                    : link.pct < 100 || pressure[i] > capacity(link)
-                      ? '#d8830a'
-                      : used[i]
-                        ? '#2765eb'
-                        : '#869cb9';
+                    ? '#ff5379'
+                    : active
+                      ? '#29f5bf'
+                      : link.pct < 100 || pressure[i] > capacity(link)
+                        ? '#ffb64b'
+                        : used[i]
+                          ? '#4caeff'
+                          : '#597393';
                   return (
                     <g
                       key={i}
+                      className={active ? 'lit' : off ? 'broken' : ''}
                       role="button"
                       tabIndex={0}
                       aria-label={label(link)}
@@ -283,17 +362,36 @@ export default function Life() {
                         d={d}
                         fill="none"
                         stroke={color}
-                        strokeWidth="4"
+                        strokeWidth={active ? 6 : 4}
                         strokeDasharray={off || !used[i] ? '7 6' : ''}
                       />
                       {!!used[i] && (
                         <path
                           className="flow"
+                          style={{ animationDirection: reverse ? 'reverse' : 'normal' }}
                           fill="none"
                           d={d}
                           stroke="white"
                           strokeWidth="2"
-                          strokeDasharray="5 30"
+                          strokeDasharray={active ? '8 22' : '5 30'}
+                        />
+                      )}
+                      {active && (
+                        <g className="hop" transform={`translate(${x} ${y + bend / 2 - 27})`}>
+                          <circle r="11" fill="#29f5bf" />
+                          <text y="4" fontSize="13" fill="#062747">
+                            {hop + 1}
+                          </text>
+                        </g>
+                      )}
+                      {off && (
+                        <circle
+                          className="shock"
+                          cx={x}
+                          cy={y + bend / 2}
+                          r="20"
+                          fill="none"
+                          stroke={color}
                         />
                       )}
                       <g transform={`translate(${x} ${y + bend / 2})`}>
@@ -304,7 +402,7 @@ export default function Life() {
                           height="24"
                           rx="7"
                           stroke={color}
-                          fill="white"
+                          fill="#0d2341"
                         />
                         <text y="4" fill={color}>
                           {off ? 'Cut' : Math.round((used[i] / capacity(link)) * 100) + '%'}
@@ -325,6 +423,32 @@ export default function Life() {
                       if (e.key === 'Enter') open('Building', i);
                     }}
                   >
+                    {tracing.some((r) =>
+                      r.ids.some((j) => links[j].a === i || links[j].b === i),
+                    ) && (
+                      <ellipse
+                        className="signal"
+                        cy="4"
+                        rx="66"
+                        ry="33"
+                        fill="none"
+                        stroke="#2fffd1"
+                        strokeWidth="2"
+                      />
+                    )}
+                    <ellipse
+                      cy="4"
+                      rx="63"
+                      ry="31"
+                      fill={site.down ? '#ff446b33' : '#478aff33'}
+                      stroke={
+                        site.down
+                          ? '#ff5379'
+                          : tracing.some((r) => r.f.b === i || r.f.a === i)
+                            ? '#2fffd1'
+                            : '#4087d7'
+                      }
+                    />
                     <g opacity={site.down ? 0.35 : 1}>
                       <Building i={i} />
                     </g>
@@ -337,7 +461,12 @@ export default function Life() {
                       fill={site.down ? '#d73955' : 'white'}
                       stroke="#cbd9ec"
                     />
-                    <text y="54" fill={site.down ? 'white' : '#162e52'} fontSize="14">
+                    <text
+                      className={site.down ? 'down' : ''}
+                      y="54"
+                      fill={site.down ? 'white' : '#162e52'}
+                      fontSize="14"
+                    >
                       {site.name}
                     </text>
                   </g>
@@ -349,6 +478,7 @@ export default function Life() {
               <span>Idle</span>
               <span>Limited</span>
               <span>Offline</span>
+              <span className="focusKey">Path order</span>
               <small>% cable use</small>
             </div>
           </article>
@@ -356,13 +486,21 @@ export default function Life() {
             <h2>
               Services{' '}
               <small>
-                {full}/{flows.length} healthy
+                {full}/{flows.length} at full rate
               </small>
             </h2>
             {rows.map(({ f, id: i, mb, ms }) => {
               const Icon = icons[i] || Network;
               return (
-                <button className="service" key={i} onClick={() => open('Service', i)}>
+                <button
+                  className={'service ' + (tracing.some((x) => x.id === i) ? 'traced' : '')}
+                  key={i}
+                  onMouseEnter={() => trace(i)}
+                  onMouseLeave={() => trace(null)}
+                  onFocus={() => trace(i)}
+                  onBlur={() => trace(null)}
+                  onClick={() => open('Service', i)}
+                >
                   <i>
                     <Icon />
                   </i>
@@ -372,7 +510,10 @@ export default function Life() {
                   </div>
                   <div className={mb === f.mb ? 'ok' : 'bad'}>
                     {mb === f.mb ? 'Online' : mb ? 'Slowed' : 'Offline'}
-                    <small>{mb ? ms + ' ms' : '—'}</small>
+                    <small>
+                      {mb ? ms + ' ms' : '—'}
+                      {mb !== f.mb ? ' · ' + fmt(mb) + ' Mbps' : ''}
+                    </small>
                   </div>
                   <ChevronRight />
                 </button>
@@ -439,17 +580,22 @@ export default function Life() {
           <span aria-live="polite">{msg}</span>
         </section>
         <footer>
-          Choose a cable or building to simulate a failure. Select a service to inspect its route. ·
-          Simulated data
+          Choose a cable or building to simulate a failure. Hover over a service to trace its path.
+          Select it to change limits or fail its endpoint. · Simulated data
         </footer>
       </main>
-      <dialog ref={dialog} onCancel={() => show('')}>
+      <dialog
+        className={panel === 'Compare routing' || panel === 'Routing decisions' ? 'wide' : ''}
+        ref={dialog}
+        onCancel={() => show('')}
+      >
         <h2>
           {panel}
           <button aria-label="Close" onClick={() => show('')}>
             <X />
           </button>
         </h2>
+        {panel === 'Routing decisions' && <Decisions data={data} n={n} before={before} />}
         {panel === 'Cable' && l && (
           <>
             <h3>{label(l)}</h3>
@@ -512,23 +658,37 @@ export default function Life() {
               {sites[r.f.a].name} → {sites[r.f.b].name}
             </p>
             <p>
-              {!r.mb
-                ? 'Offline. No working path with free bandwidth.'
-                : r.mb < r.f.mb
-                  ? 'Slowed. No route has enough remaining capacity after earlier allocations.'
-                  : String(r.ids) !== String(normal.rows.find((x) => x.id === id)?.ids)
-                    ? 'Rerouted. The original path failed or has insufficient free capacity.'
-                    : 'Using the fastest available path with enough capacity.'}
+              {data.decisions.find((x) => x.id === id)?.cause}
+              {r.reason}
             </p>
-            {!r.mb && (
-              <p>
-                {sites[r.f.a].down || sites[r.f.b].down
-                  ? 'An endpoint router is down.'
-                  : route({ ...n, flows: [r.f] }).rows[0].mb
-                    ? 'Earlier allocations consumed the available capacity.'
-                    : 'Cable or router failures have disconnected the endpoints.'}
-              </p>
+            <p>
+              {describe(n, r)} · {r.ms || '—'} ms
+            </p>
+            {data.decisions.find((x) => x.id === id)?.recovery != null && (
+              <p>Modeled recovery · {data.decisions.find((x) => x.id === id)?.recovery} ms</p>
             )}
+            <p>
+              Targets · At least {r.min} Mbps within {r.max} ms · {r.success ? 'Met' : 'Missed'}
+            </p>
+            <button
+              onClick={() =>
+                change(
+                  { ...n, flows: flows.map((f, j) => (j === id ? { ...f, down: !f.down } : f)) },
+                  r.f.name + (r.f.down ? ' restored' : ' endpoint down'),
+                )
+              }
+            >
+              <Unplug />
+              {r.f.down ? 'Restore endpoint' : 'Fail endpoint'}
+            </button>
+            <button
+              onClick={() => {
+                show('');
+                trace(id);
+              }}
+            >
+              Trace on map
+            </button>
             {r.ids.map((i) => (
               <p key={i}>
                 {label(links[i])} · {links[i].ms} ms
@@ -536,7 +696,8 @@ export default function Life() {
             ))}
             {!!recovery(id) && (
               <p>
-                {r.mb ? 'Recovered after' : 'Offline for'} {recovery(id)} simulated seconds
+                {r.mb ? 'Previously offline for' : 'Earlier offline steps'} {recovery(id)} s on the
+                event timeline
               </p>
             )}
             <label>
@@ -552,7 +713,14 @@ export default function Life() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                editFlow(id, 'mb', Number(new FormData(e.currentTarget).get('rate')));
+                const form = new FormData(e.currentTarget),
+                  mb = Number(form.get('rate'));
+                const changes = readLimits(form, mb);
+                if (changes)
+                  change(
+                    { ...n, flows: flows.map((f, j) => (j === id ? { ...f, ...changes, mb } : f)) },
+                    r.f.name + ' requirements updated',
+                  );
               }}
             >
               <label>
@@ -566,7 +734,12 @@ export default function Life() {
                   required
                 />
               </label>
-              <button>Set traffic</button>
+              <Limits key={id} flow={r.f} />
+              <small>
+                Leave limits blank for class defaults. Emergency needs 40% within 25 ms, essential
+                30% within 60 ms and normal 10% within 150 ms.
+              </small>
+              <button>Save requirements</button>
               <button
                 type="button"
                 onClick={() => editFlow(id, 'mb', Math.min(100000, r.f.mb * 3))}
@@ -651,11 +824,14 @@ export default function Life() {
               if (a === b) return alert('Choose different endpoints.');
               if (panel === 'Add cable')
                 change({ ...n, links: [...links, cable(a, b, mb, get('ms'))] }, 'Cable added');
-              else if (name)
+              else if (name) {
+                const changes = readLimits(data, mb);
+                if (!changes) return;
                 change(
-                  { ...n, flows: [...flows, { name, a, b, mb, p: get('p') }] },
+                  { ...n, flows: [...flows, { name, a, b, mb, p: get('p'), ...changes }] },
                   'Added ' + name,
                 );
+              }
             }}
           >
             {panel !== 'Add cable' && (
@@ -737,6 +913,7 @@ export default function Life() {
                 )}
               </>
             )}
+            {panel === 'Add service' && <Limits />}
             <button className="primary">{panel}</button>
           </form>
         )}
@@ -829,37 +1006,22 @@ export default function Life() {
             );
           })()}
         {panel === 'Compare routing' &&
-          (links.length < 2 ? (
-            <p>Add at least two cables.</p>
+          (links.length < 2 || !flows.length ? (
+            <p>Add two cables and one service first.</p>
           ) : (
-            <>
-              <p>
-                Average unmet demand over 100 identical seeded double cuts for both methods. Each
-                trial starts fully restored, with overload trips off.
-              </p>
-              <label>
-                Random seed
-                <input type="number" value={seed} onChange={(e) => setSeed(+e.target.value)} />
-              </label>
-              {compareRuns(n, seed).map((v, i) => (
-                <div key={i}>
-                  <h3>{i ? 'Shortest path · arrival order' : 'LifeLine · priority first'}</h3>
-                  <p>{summary(v)}</p>
-                  <p>
-                    Current network ·{' '}
-                    {summary(
-                      route(n, !i).rows.reduce(
-                        (a, x) => {
-                          a[x.f.p] += x.f.mb - x.mb;
-                          return a;
-                        },
-                        [0, 0, 0],
-                      ),
-                    )}
-                  </p>
-                </div>
-              ))}
-            </>
+            <Compare
+              n={n}
+              run={(net, title, c) => {
+                setTrips(c);
+                append(
+                  [
+                    { baseline: true, n: base, msg: 'Restored trial' },
+                    ...(c ? sequence(net, title) : [{ n: net, msg: title }]),
+                  ],
+                  true,
+                );
+              }}
+            />
           ))}
       </dialog>
     </>

@@ -35,6 +35,14 @@ it('shows a multi-step overload cascade and stops', () => {
   const n = structuredClone(sample);
   n.flows[0].mb *= 3;
   const steps = cascade(n);
-  expect(steps).toHaveLength(3);
-  expect(cascade(steps[2])).toEqual([]);
+  let prev = n;
+  expect(
+    steps.map((step) => {
+      const i = step.links.findIndex((l, j) => !l.pct && prev.links[j].pct > 0);
+      expect(route(prev).pressure[i]).toBeGreaterThan(capacity(prev.links[i]));
+      prev = step;
+      return i;
+    }),
+  ).toEqual([4, 3, 5, 6]);
+  expect(cascade(prev)).toEqual([]);
 });

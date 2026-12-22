@@ -7,14 +7,20 @@ Autonomous Internet Outage Survival and Network Intelligence Simulator
 
 LifeLine Net tests the network you draw. It never connects to campus equipment.
 
-## Show the failure in one minute
+## Demonstrate automatic rerouting
+
+Choose **Run outage demo**. The simulator adds two frames to local history, starting with the sample campus. It cuts Block A – Server Room. The numbered green path carries Online exams through the Health Centre and Library. The 60 Mbps exam flow now takes 16 ms instead of 9 ms. Library access drops from 35 to 5 Mbps as the shared cable fills. **Decisions** explains which service took the space first. Hover over a service or choose **Trace on map** in its details to follow individual hops.
+
+Select Online exams, set its maximum delay to 10 ms and save. The detour no longer meets the requirement, so exams go offline. Choose **Restore** to bring back the original 9 ms path. Fail a service endpoint in its individual panel to demonstrate an application outage independently of a router outage. Restoring links cannot make a failed application work, so **Restore** also restores service endpoints.
+
+## Show preventive planning in one minute
 
 1. Choose **Edit network → Reload campus** for a fresh demonstration.
 2. Open **Health check**. The Exam Hall has a single route through Block A.
 3. Choose **Test worst cut**. Online exams lose 60 Mbps. Select the service to inspect the reason.
 4. Open **Health check → Apply fix & replay**. Watch the same failure with a direct backup to the Server Room. Exams retain 60 Mbps at 6 ms.
 5. Choose **Restore** and let a judge cut a cable or fail a router. Restore repairs connections while keeping the design and demand.
-6. Reload campus, turn **Cascade** on and select **Guest Wi-Fi → Surge ×3** to see three overload trips. Scrub the timeline to inspect each step.
+6. Reload campus, turn **Cascade** on and select **Guest Wi-Fi → Surge ×3** to see four overload trips. Scrub the timeline to inspect each step.
 
 ## Build a network
 
@@ -22,11 +28,18 @@ Use **Edit network → Start empty**, add buildings, then cables and services. P
 
 ## What the numbers mean
 
-- Bidirectional links share one bandwidth budget. LifeLine allocates emergency, essential and normal traffic in order, breaking ties by creation order. Each flow takes the lowest-delay path with room for the request, or accepts partial bandwidth on the fastest available route. Ordinary routing uses creation order and the fastest path with any free bandwidth.
+- Bidirectional links share one bandwidth budget. LifeLine allocates emergency, essential and normal traffic in order, breaking ties by creation order. Each flow takes the lowest-delay path with room for the request, subject to the delay limit. If full delivery fails, it maximizes the usable rate meeting both limits and takes the fastest path at that rate. Ordinary routing uses creation order and the fastest path with any free bandwidth.
 - Delay sums configured one-way milliseconds. Mean delay excludes offline flows. One simulation step equals one second. The timeline measures outages in steps, independent of playback speed. These are model values, not observations of real hardware.
 - In cascade mode, the first cable with more requested traffic than capacity trips each step. With cascade off, excess demand is throttled. The campus model uses one path per flow. The separate global view retains BLACKOUT's multipath model, ten scenarios and scenario sharing.
 - Health check starts from restored links and routers. It ranks all single and double cuts by lost Mbps, comparing emergency first, then essential, then normal. It tries every missing direct connection at 100 Mbps and 6 ms, minimizing summed loss across single cuts including the proposed connection. It skips candidates that worsen intact routing. This heuristic ignores construction cost and physical feasibility.
-- Compare uses the same 100 seeded pairs of distinct cable cuts for both algorithms. On the original campus with seed 42, mean emergency shortfall is 15.30 Mbps with priority versus 42.95 Mbps with ordinary routing. Normal shortfall increases from 7.45 to 35.35 Mbps. Both analyses exclude cascade trips.
+- Compare uses the same 100 seeded pairs of distinct cable cuts for both algorithms. On the original campus with seed 42, mean emergency shortfall is 15.30 Mbps with priority versus 42.95 Mbps with ordinary routing. Normal shortfall increases from 7.45 to 34.90 Mbps. Mean emergency target success rises from 56.5% to 86%. These are the default results with overload trips off.
+
+## Interpreting campus measurements
+
+- The simulator derives minimum rates from requested Mbps, rounded up. Emergency requires 40% within 25 ms, essential 30% within 60 ms and normal 10% within 150 ms. These are configurable demonstration assumptions. Enter explicit thresholds on any service to override its class defaults. Blank limits restore defaults.
+- Flow success requires both minimum rate and maximum path delay. A slowed service can still pass. Full-rate delivery is shown separately. The resilience percentage divides the weighted bandwidth delivered within targets by weighted requested bandwidth. Emergency, essential and normal have weights 4, 2 and 1. Shortest path is scored against the same targets even when it uses a path outside those limits.
+- For a successful route change, modeled switch time equals 150 ms for detection, 20 ms per new hop and one round-trip confirmation. The demo calculates 150 + 4 × 20 + 2 × 16 = 262 ms. The dashboard shows the longest successful switch in the current step. The animation slows down the stages for visibility. A service left offline has no successful switch time. Offline duration uses timeline steps.
+- Compare runs 10 to 500 trials starting from restored connections. Choose double cuts, single cuts, routers, service endpoints, partial bandwidth, surges, combined cuts and surges or a reproducible mix. Both strategies receive identical initial faults. Optional overload trips evolve separately. Recovery in a benchmark measures successful changes from the intact state to the settled state and includes one second per cascade step. The report averages per-trial means, omitting undefined observations. Use the trial slider to replay a priority-routing case. CSV export includes means and the individual observations for both strategies.
 - This prototype targets small, synthetic networks. It has not been validated against a live deployment.
 
 ## Global network

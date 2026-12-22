@@ -37,3 +37,37 @@ test('edits, cable loss, priority and recovery', async ({ page }) => {
   await page.locator('form button').click();
   await expect(page.getByRole('button', { name: 'Office – Health Centre' })).toBeVisible();
 });
+
+test('judge demo, technical decisions, endpoint controls and benchmarks', async ({ page }) => {
+  await page.goto('/');
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await click('Run outage demo');
+  await expect(page.locator('.impact')).toContainText('262 ms');
+  await expect(page.locator('.lit')).toHaveCount(4);
+  await click('Decisions');
+  await expect(page.locator('.audit')).toContainText('Reduced by 30 Mbps');
+  await expect(page.locator('.audit')).toContainText('Health Centre → Library → Server Room');
+  await click('Close');
+  const exams = page.locator('.service').filter({ hasText: 'Online exams' });
+  await exams.click();
+  await page.getByLabel('Max delay (ms)').fill('10');
+  await click('Save requirements');
+  await expect(exams).toContainText('Offline');
+  await click('Restore');
+  await expect(exams).toContainText('Online');
+  await exams.click();
+  await click('Fail endpoint');
+  await expect(exams).toContainText('Offline');
+  await exams.click();
+  await click('Restore endpoint');
+  await expect(exams).toContainText('Online');
+  await click('Compare');
+  await page.getByLabel('Failure', { exact: true }).selectOption('Mixed');
+  await page.getByLabel('Trials', { exact: true }).selectOption('10');
+  await page.getByLabel('Simulate overload trips', { exact: false }).check();
+  const download = page.waitForEvent('download');
+  await click('Export CSV');
+  expect((await download).suggestedFilename()).toContain('lifeline-42');
+  await click('Replay trial');
+  await expect(page.locator('dialog')).not.toBeVisible();
+});
