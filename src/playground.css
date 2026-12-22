@@ -1,0 +1,221 @@
+.meshModes,
+.maphead,
+.switches,
+.traces,
+.playtitle,
+.fire,
+.comparison > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.meshModes button,
+.maphead button,
+.switches button,
+.traces button {
+  background: #132944;
+  color: #cbe3fa;
+  border: 1px solid #304c71;
+  font-size: 13px;
+  padding: 8px 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.meshModes button[aria-pressed='true'] {
+  background: #2358ba;
+  color: white;
+  border-color: #6e9cfc;
+}
+.playtitle,
+.maphead,
+.fire,
+.comparison > div {
+  justify-content: space-between;
+}
+.mesh .playtitle h1 {
+  font-size: clamp(32px, 4vw, 44px);
+  margin: 14px 0 6px;
+}
+.mesh .intro {
+  margin: 0 0 18px;
+  max-width: 100%;
+}
+.strategy {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+}
+.strategy article {
+  padding: 18px;
+}
+.strategy .maplab {
+  background:
+    radial-gradient(ellipse at center, #13334799, #0a1a2b),
+    radial-gradient(#38628d 1px, transparent 1px);
+  background-size:
+    auto,
+    16px 16px;
+}
+.mesh button svg,
+.proof h2 svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+.mesh .wire {
+  cursor: pointer;
+  outline: none;
+}
+.mesh .wire:hover rect,
+.mesh .wire:focus-visible rect {
+  stroke: #ffde84;
+  stroke-width: 2;
+}
+.mesh .wire:hover path:nth-child(2) {
+  stroke-width: 5;
+}
+.switches,
+.traces {
+  justify-content: center;
+}
+.traces {
+  margin: 12px 0 0;
+  color: #a1b8d1;
+  font-size: 12px;
+}
+.traces button {
+  padding: 5px 9px;
+}
+.traces button[aria-pressed='true'] {
+  color: #ffde84;
+  border-color: #ffde84;
+}
+.switches button[aria-pressed='true'] {
+  color: #ffacac;
+  background: #522537;
+  border-color: #ce5970;
+}
+.setup label {
+  display: block;
+  font-size: 14px;
+  margin: 13px 0;
+}
+.setup b {
+  float: right;
+}
+.setup input {
+  width: 100%;
+  display: block;
+  cursor: pointer;
+  margin: 4px 0;
+}
+.mesh .setup select {
+  max-width: 100%;
+  width: 100%;
+  margin: 5px 0 0;
+}
+.forecast {
+  border-top: 1px solid #375577;
+  padding: 11px 0;
+  font-size: 15px;
+}
+.forecast b {
+  float: none;
+  color: #77f3df;
+}
+.tier {
+  display: grid;
+  grid-template-columns: 84px 1fr 42px;
+  gap: 12px;
+  font-size: 13px;
+  align-items: center;
+  margin: 7px 0;
+}
+.tier b {
+  text-align: right;
+}
+.tier span {
+  background: #3d425a;
+  border-radius: 8px;
+  overflow: hidden;
+  height: 7px;
+}
+.tier i {
+  display: block;
+  height: 100%;
+  background: #69dccb;
+  transition: width 0.2s;
+}
+.tier:last-child i {
+  background: #85a8ff;
+}
+.fire {
+  margin-top: 14px;
+  border-radius: 16px;
+  padding: 16px 20px;
+  background: #123057;
+  font-size: 14px;
+  color: #bad1ed;
+}
+.fire strong {
+  font-size: 16px;
+  color: white;
+}
+.fire button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.proof,
+.explanation {
+  margin: 18px 0;
+}
+.comparison {
+  padding: 12px 0;
+  border-top: 1px solid #38597e;
+}
+.comparison p {
+  min-height: 0;
+  margin: 5px 0;
+}
+.comparison span {
+  font-size: 13px;
+  color: #c6ddff;
+}
+.comparison b {
+  display: block;
+  font-size: 23px;
+  color: white;
+}
+.readlog {
+  max-height: 300px;
+  overflow: auto;
+  background: #061426;
+  padding: 12px;
+  margin: 15px 0;
+  font: 13px/2 monospace;
+}
+.proof details {
+  margin-bottom: 12px;
+}
+@media (max-width: 850px) {
+  .strategy {
+    grid-template-columns: 1fr;
+  }
+  .switches button {
+    padding: 7px 8px;
+  }
+  .mesh .playtitle small {
+    margin-bottom: 10px;
+  }
+  .strategy article {
+    padding: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mesh .diagram circle {
+    display: none;
+  }
+}

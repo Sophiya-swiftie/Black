@@ -5,7 +5,7 @@ import { preview } from 'vite';
 import { experiment } from './relay.mjs';
 import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { isolation, routers } from './isolation.mjs';
+import { isolation, routers, manualRun } from './isolation.mjs';
 
 const host = '127.0.0.1';
 const port = 4178;
@@ -130,6 +130,21 @@ async function api(req, res, next) {
   }
   if (req.method !== 'POST' || req.headers.origin !== origin || req.headers['x-blankin'] !== 'demo')
     return json(res, {}, 403);
+  const custom = action.match(/^mesh\/custom\/([3-8])\/([3-8])\/([0-8])\/([0-8])\/([01])$/);
+  if (custom) {
+    const [, b, c, extra, fault, order] = custom.map(Number);
+    const cuts = ['AB', 'AC', 'BC'].filter((_, i) => fault & (1 << i));
+    const results = await manualRun({
+      cap: { A: 10, B: b, C: c },
+      extra,
+      cuts,
+      down: fault === 8,
+      normalFirst: order === 1,
+    });
+    return results
+      ? json(res, results)
+      : json(res, { error: 'Another A/B/C test is running' }, 409);
+  }
   if (/^mesh\/[345]$/.test(action)) {
     const result = await routers(Number(action.at(-1)));
     return result ? json(res, result) : json(res, { error: 'Another A/B/C test is running' }, 409);

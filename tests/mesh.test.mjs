@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allocate, routeExperiment } from '../scripts/mesh.mjs';
+import { allocate, routeExperiment, manualExperiment } from '../scripts/mesh.mjs';
 import { fork } from 'node:child_process';
 import { once } from 'node:events';
 test('route changes respect the cut, node budgets and reserved local reads', () => {
@@ -17,6 +17,16 @@ test('route changes respect the cut, node budgets and reserved local reads', () 
           if (cut) assert.doesNotMatch(j.route, /AC|CA/);
         }
       }
+});
+test('manual cuts in either direction and admission order change which reads fit', () => {
+  const cap = { A: 10, B: 5, C: 5 };
+  assert.equal(allocate(cap, false, ['AB']).jobs[3].route, 'ACB');
+  assert.equal(allocate(cap, false, ['AC', 'BC']).jobs[2].route, '');
+  for (const order of [true, false]) {
+    const sent = allocate(cap, true, [], 8, order).jobs.filter((j) => j.route);
+    assert.equal(sent.length, 10);
+    assert.equal(sent.filter((j) => j.tier === 'Emergency').length, order ? 0 : 2);
+  }
 });
 test('real HTTP hops, broken link, stopped A, and verified recovery', async () => {
   const peers = {};
@@ -39,6 +49,15 @@ test('real HTTP hops, broken link, stopped A, and verified recovery', async () =
     assert.equal(down.shed, 4);
     assert.equal(down.ok, 20);
     assert.equal(recovered.paths.AC, 4);
+    const custom = await manualExperiment(
+      { cap: run.cap, down: false, cuts: ['AB'], extra: 0, normalFirst: false },
+      peers,
+      launch,
+      (p) => p.child.connected,
+    );
+    assert.equal(custom.probes[0].status, 503);
+    assert.equal(custom.rows.filter((r) => r.ok && r.route === 'ACB').length, 8);
+    assert.ok(custom.after.every((r) => r.ok));
   } finally {
     for (const { child } of Object.values(peers)) if (child.connected) child.disconnect();
   }

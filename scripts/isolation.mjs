@@ -2,7 +2,7 @@ import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
 import { readFile } from 'node:fs/promises';
-import { routeExperiment } from './mesh.mjs';
+import { routeExperiment, manualExperiment } from './mesh.mjs';
 
 const names = ['A', 'B', 'C'];
 const paths = ['/', '/blankin.svg'];
@@ -151,7 +151,18 @@ async function exercise(run) {
   }
 }
 let mesh = null;
-const occupied = () => mesh?.state === 'running' || report?.state === 'running';
+let manual = false;
+const occupied = () => manual || mesh?.state === 'running' || report?.state === 'running';
+export async function manualRun(options) {
+  if (!occupied()) await ensureSites();
+  if (occupied()) return null;
+  manual = true;
+  try {
+    return await manualExperiment(options, peers, launch, alive);
+  } finally {
+    manual = false;
+  }
+}
 function sites() {
   return Object.fromEntries(
     names.map((n) => [n, { pid: peers[n].child.pid, url: peers[n].url, alive: alive(peers[n]) }]),

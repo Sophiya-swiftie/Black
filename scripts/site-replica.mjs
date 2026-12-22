@@ -39,7 +39,7 @@ async function forward(req, res, route) {
     res.end();
     return;
   }
-  if (next && mesh.cut && [name, next].sort().join('') === 'AC') {
+  if (next && mesh.cuts.includes([name, next].sort().join(''))) {
     res.writeHead(503);
     res.end();
     return;

@@ -3,46 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
 
+import { allocate } from '../src/allocator.mjs';
+export { allocate };
 const names = ['A', 'B', 'C'];
-const plan = [
-  ['Local', 'B'],
-  ['Local', 'C'],
-  ['Emergency', 'C'],
-  ['Emergency', 'B'],
-  ['Essential', 'C'],
-  ['Essential', 'B'],
-  ['Essential', null],
-  ...Array.from({ length: 5 }, () => ['Normal', null]),
-];
-// Reserve one slot at every hop before admitting a request. Shorter paths
-// win, then the path with more free slots. The two local reads go first.
-export function allocate(cap, down, cut) {
-  const used = { A: 0, B: 0, C: 0 };
-  const available = names.filter((n) => !down || n !== 'A');
-  const jobs = plan.map(([tier, target]) => {
-    const queue = tier === 'Local' ? [target] : down ? ['B', 'C'] : ['A'];
-    const routes = [];
-    while (queue.length) {
-      const path = queue.shift();
-      const last = path.at(-1);
-      if (used[last] >= cap[last]) continue;
-      if (!target || last === target) {
-        routes.push(path);
-        continue;
-      }
-      for (const n of available) {
-        if (path.includes(n) || (cut && [last, n].sort().join('') === 'AC')) continue;
-        queue.push(path + n);
-      }
-    }
-    const free = (path) => Math.min(...[...path].map((n) => cap[n] - used[n]));
-    const route = routes.sort((a, b) => a.length - b.length || free(b) - free(a))[0] || '';
-    for (const n of route) used[n]++;
-    return { tier, target, route };
-  });
-  return { jobs, used };
-}
-
 async function configure(peers, cap, cut, key) {
   const urls = Object.fromEntries(names.map((n) => [n, peers[n].url]));
   await Promise.all(
@@ -50,7 +13,7 @@ async function configure(peers, cap, cut, key) {
       const child = peers[n].child;
       if (!child.connected) return;
       const ready = once(child, 'message', { signal: AbortSignal.timeout(3000) });
-      child.send({ urls, cap: cap[n], cut, key });
+      child.send({ urls, cap: cap[n], cuts: Array.isArray(cut) ? cut : cut ? ['AC'] : [], key });
       if ((await ready)[0] !== 'ready') throw Error('Router setup failed');
     }),
   );
@@ -75,6 +38,53 @@ async function read(route, peers, key, expected) {
   }
 }
 
+async function stopA(original, peers, key, expected) {
+  const exit = once(original.child, 'exit');
+  if (!original.child.kill()) throw Error('Failed to stop A');
+  await exit;
+  const result = await read('A', peers, key, expected);
+  if (result.status !== 'ECONNREFUSED') throw Error('A outage unconfirmed');
+  return result;
+}
+
+export async function manualExperiment(options, peers, launch, alive) {
+  const { cap, down, cuts, extra, normalFirst } = options;
+  const expected = await readFile('dist/index.html');
+  const original = peers.A;
+  const key = randomUUID();
+  const evidence = { options, started: new Date().toISOString(), probes: [], rows: [] };
+  try {
+    if (down)
+      evidence.probes.push({ route: 'A', ...(await stopA(original, peers, key, expected)) });
+    await configure(peers, cap, cuts, key);
+    if (!down)
+      for (const route of cuts) {
+        const probe = await read(route, peers, key, expected);
+        if (probe.status !== 503) throw Error('Link cut unconfirmed');
+        evidence.probes.push({ route, ...probe });
+      }
+    const { jobs } = allocate(cap, down, cuts, extra, normalFirst);
+    for (let batch = 1; batch <= 4; batch++) {
+      const results = await Promise.all(
+        jobs.map(async (job, i) => {
+          const result = job.route
+            ? await read(job.route, peers, key, expected)
+            : { status: 'Not admitted', ok: false };
+          return { ...job, ...result, batch, index: i + 1, time: new Date().toISOString() };
+        }),
+      );
+      evidence.rows.push(...results);
+      if (batch < 4) await wait(200);
+    }
+  } finally {
+    if (!alive(peers.A)) await launch('A', original.port);
+    await configure(peers, cap, false, key);
+  }
+  evidence.after = await Promise.all(
+    names.map(async (n) => ({ route: n, ...(await read(n, peers, key, expected)) })),
+  );
+  return evidence;
+}
 export async function routeExperiment(run, peers, launch, alive) {
   const expected = await readFile('dist/index.html');
   const key = randomUUID();
@@ -86,11 +96,7 @@ export async function routeExperiment(run, peers, launch, alive) {
     for (const [i, title] of ['Connected', 'A–C cut', 'A stopped', 'Recovered'].entries()) {
       run.action = 'Preparing · ' + title;
       if (i === 2) {
-        const exit = once(original.child, 'exit');
-        if (!original.child.kill()) throw Error('Failed to stop A');
-        await exit;
-        const result = await read('A', peers, key, expected);
-        if (result.status !== 'ECONNREFUSED') throw Error('A outage unconfirmed');
+        await stopA(original, peers, key, expected);
         log('A refused a connection. The gateway now admits requests directly to B or C.');
       }
       if (i === 3) {

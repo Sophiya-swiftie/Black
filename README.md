@@ -2,7 +2,13 @@
 
 ## Connected HTTP routers
 
-Run `npm ci` once with Node 24, then `npm run lab`. Open [Connected routers](http://127.0.0.1:4178/?lab&mesh) and select **Run connected test**. The isolation and connected tests share A, B and C. Only one can run at a time. Restart an older lab once to load the new forwarding code.
+Run `npm ci` once with Node 24, then `npm run lab`. Open [Connected routers](http://127.0.0.1:4178/?lab&mesh). The [public preview](https://sophiya-swiftie.github.io/Black/?lab&mesh) calculates paths locally. Live requests require the local lab.
+
+The **Hands-on lab** previews one batch. Click any link to block or restore it, choose **Stop A** to schedule a temporary process outage, or select a route to highlight its hops. Each click on **Send live requests** runs four batches with the displayed settings. The dashboard keeps the two latest runs in the current view. Expand the log to inspect request IDs, process IDs and times or download the comparison.
+
+For a priority experiment, select **Stop A**, set 20 requests and keep B and C at five slots each. Run once with **Normal first**, then repeat with **Emergency first**. Compare how many emergency reads reached a server at the same total throughput. The two local reads always go first.
+
+For the original four phases, choose **Guided test → Run connected test**. The isolation and connected tests share A, B and C. Only one can run at a time. Restart an older lab once to load the new forwarding code.
 
 Each phase has 16 batches of 12 scheduled reads. B and C each reserve one local read. Two emergency and two essential reads require specific destinations. Six normal reads can use any replica. The gateway searches shortest available routes, breaks ties using spare capacity and reserves one slot at every hop before forwarding. A slot is a configured admission limit per batch. It does not measure physical bandwidth.
 
