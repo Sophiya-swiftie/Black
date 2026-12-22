@@ -12,7 +12,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "lab": "npm run build && node scripts/request-lab.mjs",
+    "lab": "node scripts/request-lab.mjs --build",
     "test:lab": "node --test tests/relay.test.mjs",
     "chaos": "node scripts/chaos.mjs",
     "test:chaos": "node scripts/chaos.mjs --check",

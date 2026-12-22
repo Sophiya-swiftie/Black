@@ -4,10 +4,36 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { preview } from 'vite';
 import { experiment } from './relay.mjs';
 import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 
 const host = '127.0.0.1';
 const port = 4178;
 const origin = 'http://' + host + ':' + port;
+async function checkListener() {
+  try {
+    const response = await fetch(origin + '/api/lab/status', {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(2500),
+    });
+    if (response.ok && (await response.json()).lab === true) {
+      console.log('BLANKIN is already running. Open ' + origin + '/?lab');
+      console.log('Chaos dashboard → ' + origin + '/?lab&chaos');
+      process.exit(0);
+    }
+  } catch (err) {
+    if (err.cause?.code === 'ECONNREFUSED') return;
+  }
+  console.error('Cannot confirm BLANKIN on port 4178. Check the existing listener before restarting.');
+  process.exit(1);
+}
+await checkListener();
+if (process.argv.includes('--build')) {
+  const build = spawnSync(process.execPath, [process.env.npm_execpath, 'run', 'build'], {
+    stdio: 'inherit',
+  });
+  if (build.status !== 0) process.exit(build.status ?? 1);
+  await checkListener();
+}
 const records = {
   guest: { network: 'Campus Guest', access: 'Visitor' },
   library: { title: 'Introduction to Networks', copies: 3 },
