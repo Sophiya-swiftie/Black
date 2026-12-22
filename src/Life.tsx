@@ -273,7 +273,7 @@ export default function Life() {
           <div>
             <h1>Campus network</h1>
             <small>
-              {sites.length} buildings / {links.length} cables / {flows.length} services
+              {sites.length} buildings / {links.length} cables / {flows.length} services · <a href="?brief">Present case study ↗</a>
             </small>
           </div>
           <div className="actions">

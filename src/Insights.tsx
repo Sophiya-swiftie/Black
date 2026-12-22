@@ -1,12 +1,51 @@
 import { useMemo, useState } from 'react';
 import { Download, Play, ArrowRight, Route, CircleAlert, ShieldCheck } from 'lucide-react';
 import { assess, benchmark, describe, faults, type Metric } from './analysis';
-import { clean, levels, type Net } from './network';
+import { route, clean, levels, type Net } from './network';
 const fmt = (v: number | null) => (v === null ? '—' : +v.toFixed(2));
 type Assessment = ReturnType<typeof assess>;
 export function Decisions({ before, n, data }: { before: Net; n: Net; data: Assessment }) {
+  const baseline = route(n, false).rows;
+  const changes = data.decisions.flatMap((r) => {
+    const b = baseline.find((v) => v.id === r.id)!;
+    return b.mb === r.mb && b.success === r.success && b.ms === r.ms ? [] : [{ b, r }];
+  });
   return (
     <div className="audit">
+      <div className="allocation">
+        <h3>Who gains and who gives up bandwidth?</h3>
+        <p>
+          Same working cables and demand. The shortest-path baseline serves requests in arrival
+          order. BLANKIN considers priority, available bandwidth and delay limits.
+        </p>
+        {changes.length ? (
+          <table>
+            <thead>
+              <tr>
+                <th>Changed service</th>
+                <th>Shortest path</th>
+                <th>BLANKIN</th>
+              </tr>
+            </thead>
+            <tbody>
+              {changes.map(({ r, b }) => (
+                <tr key={r.id}>
+                  <th>{r.f.name}</th>
+                  {[b, r].map((v, i) => (
+                    <td key={i}>
+                      {fmt(v.mb)} Mbps
+                      <br />
+                      {v.mb ? v.ms + ' ms' : 'Offline'} · {v.success ? 'Met' : 'Missed'}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p>Both strategies deliver the same rates, delays and target outcomes here.</p>
+        )}
+      </div>
       <p>
         Flow success counts services meeting both limits, including slower services. Emergency
         first, then essential, then normal. Within each class, earlier services go first. Each gets

@@ -1035,3 +1035,7 @@ header strong {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+.title small a{color:#184fd1;font-weight:750}
+.allocation{padding:16px;border-radius:14px;background:#edf5ff}
+.allocation table{width:100%;font-size:clamp(11px,2vw,14px);text-align:left;table-layout:fixed;overflow-wrap:anywhere}
+.allocation th,.allocation td{border-top:1px solid #c6d7ee;padding:8px 2px;vertical-align:top}

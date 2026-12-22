@@ -1,5 +1,7 @@
 # BLANKIN
 
+[Present the interactive case study](https://sophiya-swiftie.github.io/Black/?brief) · [Slides PDF](docs/BLANKIN.pdf) · [Speaker notes and assessment](docs/JUDGES.md)
+
 **IGNITE 2026 · Problem statement 8**
 Autonomous Internet Outage Survival and Network Intelligence Simulator
 

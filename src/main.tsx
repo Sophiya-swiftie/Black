@@ -2,8 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { lazy, Suspense } from 'react';
 const params = new URLSearchParams(location.search);
-const App =
-  params.has('globe') || params.has('s')
+const App = params.has('brief')
+  ? lazy(() => import('./Brief'))
+  : params.has('globe') || params.has('s')
     ? lazy(() => import('./GlobeApp'))
     : lazy(() => import('./Life'));
 
