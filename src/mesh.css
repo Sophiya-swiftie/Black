@@ -1,0 +1,86 @@
+.mesh select {
+  color: white;
+  background: #09203b;
+  border: 1px solid #427398;
+  padding: 6px 13px;
+  border-radius: 8px;
+  margin-left: 8px;
+  font: inherit;
+}
+.meshGrid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.meshGrid article:first-child {
+  background: radial-gradient(ellipse at center, #133653, #0b1e37);
+}
+.diagram {
+  width: 100%;
+  display: block;
+  max-height: 330px;
+  text-anchor: middle;
+  font-size: 13px;
+  font-weight: 800;
+}
+.mesh .links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 12px 0;
+}
+.mesh .links > * {
+  border: 1px solid #325775;
+  border-radius: 10px;
+  padding: 6px 10px;
+  text-decoration: none;
+  font-size: 13px;
+  color: #a8f6ed;
+}
+.mesh nav button {
+  flex: 1;
+  white-space: nowrap;
+}
+.mesh button:disabled {
+  opacity: 0.65;
+}
+.mesh nav button[aria-pressed='true'] {
+  opacity: 1;
+}
+.tally {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tally div {
+  border-radius: 12px;
+  padding: 12px;
+  background: #071b33;
+  color: #afc9e2;
+  font-size: 14px;
+}
+.tally b {
+  display: block;
+  font-size: 25px;
+  color: #70f1cf;
+}
+.tally div:nth-child(2) b {
+  color: #ffcf81;
+}
+@media (max-width: 850px) {
+  .meshGrid {
+    grid-template-columns: 1fr;
+  }
+  .mesh .links > * {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .mesh .links {
+    gap: 4px;
+  }
+  .diagram {
+    font-size: 15px;
+  }
+}

@@ -2,6 +2,7 @@ import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
 import { readFile } from 'node:fs/promises';
+import { routeExperiment } from './mesh.mjs';
 
 const names = ['A', 'B', 'C'];
 const paths = ['/', '/blankin.svg'];
@@ -149,11 +150,51 @@ async function exercise(run) {
     if (!alive(peers.A)) await launch('A', original.port);
   }
 }
+let mesh = null;
+const occupied = () => mesh?.state === 'running' || report?.state === 'running';
+function sites() {
+  return Object.fromEntries(
+    names.map((n) => [n, { pid: peers[n].child.pid, url: peers[n].url, alive: alive(peers[n]) }]),
+  );
+}
+export async function routers(capacity = 0, full = false) {
+  if (!occupied()) await ensureSites();
+  if (capacity) {
+    if (occupied()) return null;
+    const run = {
+      state: 'running',
+      rounds: 16,
+      action: 'Preparing',
+      cap: { A: 10, B: capacity, C: 5 },
+      phases: [],
+      events: [],
+      started: new Date().toISOString(),
+      initial: sites(),
+    };
+    mesh = run;
+    routeExperiment(run, peers, launch, alive)
+      .then(() => {
+        run.state = 'passed';
+        run.action = 'Complete';
+      })
+      .catch((e) => {
+        run.state = 'failed';
+        run.action = e.message;
+      });
+  }
+  if (!mesh || full) return { sites: sites(), mesh };
+  return {
+    sites: sites(),
+    mesh: {
+      ...mesh,
+      phases: mesh.phases.map(({ rows, ...p }) => ({ ...p, recent: rows.slice(-12) })),
+    },
+  };
+}
 export async function isolation(start = false, full = false) {
-  if (start && report?.state === 'running') return null;
-  if (report?.state !== 'running') await ensureSites();
+  if (!occupied()) await ensureSites();
   if (start) {
-    if (report?.state === 'running') return null;
+    if (occupied()) return null;
     const current = {
       state: 'running',
       initial: Object.fromEntries(names.map((n) => [n, peers[n].child.pid])),
@@ -166,12 +207,9 @@ export async function isolation(start = false, full = false) {
       current.state = 'failed';
     });
   }
-  const sites = Object.fromEntries(
-    names.map((n) => [n, { pid: peers[n].child.pid, url: peers[n].url, alive: alive(peers[n]) }]),
-  );
-  if (full) return { sites, report };
+  if (full) return { sites: sites(), report };
   return {
-    sites,
+    sites: sites(),
     report: report && {
       ...report,
       phases: report.phases.map(({ rows, ...p }) => ({

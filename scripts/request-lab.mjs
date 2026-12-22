@@ -5,7 +5,7 @@ import { preview } from 'vite';
 import { experiment } from './relay.mjs';
 import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { isolation } from './isolation.mjs';
+import { isolation, routers } from './isolation.mjs';
 
 const host = '127.0.0.1';
 const port = 4178;
@@ -111,6 +111,10 @@ async function api(req, res, next) {
   const action = req.url.slice('/api/lab/'.length);
   if (req.headers.host !== host + ':' + port) return json(res, {}, 403);
   if (req.method === 'GET' && action === 'status') return json(res, { lab: true, delay });
+  if (req.method === 'GET' && (action === 'mesh' || action === 'mesh/log')) {
+    if (req.headers['x-blankin'] !== 'demo') return json(res, {}, 403);
+    return json(res, await routers(0, action === 'mesh/log'));
+  }
   if (req.method === 'GET' && (action === 'sites' || action === 'sites/log')) {
     if (req.headers['x-blankin'] !== 'demo') return json(res, {}, 403);
     return json(res, await isolation(false, action === 'sites/log'));
@@ -126,6 +130,10 @@ async function api(req, res, next) {
   }
   if (req.method !== 'POST' || req.headers.origin !== origin || req.headers['x-blankin'] !== 'demo')
     return json(res, {}, 403);
+  if (/^mesh\/[345]$/.test(action)) {
+    const result = await routers(Number(action.at(-1)));
+    return result ? json(res, result) : json(res, { error: 'Another A/B/C test is running' }, 409);
+  }
   if (action === 'sites') {
     const result = await isolation(true);
     return result ? json(res, result) : json(res, { error: 'Already running' }, 409);

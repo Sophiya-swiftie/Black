@@ -1,5 +1,18 @@
 # BLANKIN
 
+## Connected HTTP routers
+
+Run `npm ci` once with Node 24, then `npm run lab`. Open [Connected routers](http://127.0.0.1:4178/?lab&mesh) and select **Run connected test**. The isolation and connected tests share A, B and C. Only one can run at a time. Restart an older lab once to load the new forwarding code.
+
+Each phase has 16 batches of 12 scheduled reads. B and C each reserve one local read. Two emergency and two essential reads require specific destinations. Six normal reads can use any replica. The gateway searches shortest available routes, breaks ties using spare capacity and reserves one slot at every hop before forwarding. A slot is a configured admission limit per batch. It does not measure physical bandwidth.
+
+1. **Connected** sends traffic via A. Requests for B or C use direct links.
+2. **A–C cut** blocks that hop in both directions. After an HTTP 503 probe, requests for C pass through A and B. Try lowering B to three slots to see the cost of a constrained detour.
+3. **A stopped** terminates the lab's own A process and checks for connection refusal. The gateway has independent access to B and C. It sends eligible reads directly to those servers and refuses excess work before sending it. The client must be able to reach the gateway independently of A.
+4. **Recovered** starts A on the original port and checks that the direct route works again.
+
+Select a completed phase to inspect verified paths. **Download all hop records** includes the route assigned to each read, actual process IDs returned by each HTTP hop, timing and outcome. Each successful read must match the built HTML bytes and expected process chain. The runs use actual loopback HTTP, a controlled application-level link rule and automated workload labels. They do not modify IP routes. Run `node --test tests/mesh.test.mjs` after building for an independent check with temporary servers.
+
 ## Live A / B / C isolation test
 
 Run `npm ci` once with Node 24, then `npm run lab`. Open [the live monitor](http://127.0.0.1:4178/?lab&sites). The first visit starts three site servers on separate loopback ports. Each card links to the BLANKIN site served by that process. GitHub Pages can link to the lab but cannot run the servers. An older running lab must be stopped once before loading updated server code.

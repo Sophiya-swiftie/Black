@@ -3,6 +3,7 @@ import '@fontsource-variable/manrope';
 import './requests.css';
 import Chaos from './Chaos';
 import Isolation from './Isolation';
+import Mesh from './Mesh';
 const names = {
   guest: 'Guest Wi-Fi',
   library: 'Library access',
@@ -196,11 +197,13 @@ function Relay({ live }: { live: boolean }) {
 }
 export default function RequestLab() {
   const [tab, select] = useState(
-    new URLSearchParams(location.search).has('sites')
-      ? 'sites'
-      : new URLSearchParams(location.search).has('chaos')
-        ? 'chaos'
-        : 'relay',
+    new URLSearchParams(location.search).has('mesh')
+      ? 'mesh'
+      : new URLSearchParams(location.search).has('sites')
+        ? 'sites'
+        : new URLSearchParams(location.search).has('chaos')
+          ? 'chaos'
+          : 'relay',
   );
   const [live, connect] = useState(false),
     [busy, setBusy] = useState(false),
@@ -271,6 +274,9 @@ export default function RequestLab() {
         <a href="./">← Campus</a>
       </header>
       <nav>
+        <button aria-pressed={tab === 'mesh'} disabled={busy} onClick={() => select('mesh')}>
+          Connected routers
+        </button>
         <button aria-pressed={tab === 'sites'} disabled={busy} onClick={() => select('sites')}>
           Live A / B / C
         </button>
@@ -284,7 +290,9 @@ export default function RequestLab() {
           1M chaos test
         </button>
       </nav>
-      {tab === 'sites' ? (
+      {tab === 'mesh' ? (
+        <Mesh local={local} />
+      ) : tab === 'sites' ? (
         <Isolation local={local} />
       ) : tab === 'chaos' ? (
         <Chaos local={local} />
