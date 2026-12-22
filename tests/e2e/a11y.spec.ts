@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // Accessibility + reduced-motion: keyboard reach, live regions, motion toggle.
 test.describe('accessibility', () => {
   test('keyboard reaches scenarios, transport and reset with visible focus', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     // wait for the shell before probing tab order: pressing Tab pre-mount
     // leaves focus on <body> and the assertion below has nothing to match.
     await page.waitForSelector('#bo-gl canvas, .bo-gl-fallback', { timeout: 30000 });
@@ -22,7 +22,7 @@ test.describe('accessibility', () => {
   test('reduced-motion OS setting starts the app in minimal motion', async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await context.newPage();
-    await page.goto('/');
+    await page.goto('/?globe');
     await expect(page.getByRole('button', { name: /MOTION: MIN/ })).toBeVisible({ timeout: 15000 });
     // simulation still fully usable
     await page.getByRole('button', { name: /TAT-N1/ }).first().click();
@@ -32,7 +32,7 @@ test.describe('accessibility', () => {
   });
 
   test('text alternatives exist for the canvas state', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     // connectivity + state are text, not color-only
     await expect(page.getByTestId('connectivity')).toContainText('%');
     await expect(page.getByTestId('system-state')).toContainText(/NOMINAL|STRAINED|DEGRADED|CRITICAL/);
@@ -45,7 +45,7 @@ test.describe('accessibility', () => {
   });
 
   test('scenario library entries announce their armed state to assistive tech', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     const entry = page.getByTestId('scenario-gateway');
     await expect(entry).toHaveAttribute('aria-pressed', 'false');
     await entry.click();
@@ -57,7 +57,7 @@ test.describe('accessibility', () => {
   });
 
   test('the core instrument exposes a text value, not a bare dial', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     await expect(page.getByTestId('core-value')).toContainText('%');
     await expect(page.locator('.bo-core-label')).toBeVisible();
     await expect(page.getByText('MESH RETAINED')).toBeVisible();

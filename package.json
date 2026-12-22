@@ -1,14 +1,14 @@
 {
-  "name": "blackout",
+  "name": "lifeline-net",
   "version": "0.1.0",
   "private": true,
-  "description": "BLACKOUT — Break the Internet. Watch what survives. A cinematic educational Internet-infrastructure failure simulator.",
+  "description": "LifeLine Net campus outage simulator and BLACKOUT global view",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/MadB0i/BLACKOUT.git"
+    "url": "https://github.com/Sophiya-swiftie/Black.git"
   },
-  "homepage": "https://madb0i.github.io/BLACKOUT/",
+  "homepage": "https://sophiya-swiftie.github.io/Black/",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,10 +23,12 @@
     "audit": "npm audit --audit-level=moderate"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.8.0",
     "@react-three/postprocessing": "^3.0.0",
     "d3-geo": "^3.1.0",
+    "lucide-react": "^1.95.0",
     "postprocessing": "^6.39.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

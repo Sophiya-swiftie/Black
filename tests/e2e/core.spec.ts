@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // Core journey: load → arm a scenario → play → watch the reaction.
 test.describe('BLACKOUT core journey', () => {
   test('first load shows the live globe, nominal state and first-run hint', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     await expect(page.getByRole('heading', { name: 'BLACKOUT' })).toBeVisible();
     await expect(page.getByTestId('system-state')).toHaveText('NOMINAL');
     await expect(page.getByTestId('connectivity')).toHaveText('100%');
@@ -16,7 +16,7 @@ test.describe('BLACKOUT core journey', () => {
   });
 
   test('select a route, take it offline, see the console react', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     // pick a route from the accessible list (works with mouse, touch, keyboard)
     await page.getByRole('button', { name: /TAT-N1/ }).first().click();
     await expect(page.getByText('INSPECTOR · ROUTE')).toBeVisible();
@@ -31,7 +31,7 @@ test.describe('BLACKOUT core journey', () => {
   });
 
   test('selecting a scenario arms it at T+00:00 without breaking anything', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     await page.getByRole('button', { name: /DOUBLE CUT/ }).click();
     // armed, previewing, still nominal
     await expect(page.getByTestId('armed-tag')).toBeVisible();
@@ -51,7 +51,7 @@ test.describe('BLACKOUT core journey', () => {
   });
 
   test('scenario library loads dual-cut and replays deterministically', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     await page.getByRole('button', { name: /DOUBLE CUT/ }).click();
     await page.getByTestId('play-pause').click();
     await expect(page.getByTestId('system-state')).not.toHaveText('NOMINAL', { timeout: 20000 });
@@ -67,7 +67,7 @@ test.describe('BLACKOUT core journey', () => {
   });
 
   test('pause, scrub and step keep sim and visuals in sync', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     await page.getByRole('button', { name: /DOMINOES/ }).click();
     await page.getByTestId('play-pause').click();
     await page.getByRole('button', { name: /PAUSE/ }).click();
@@ -78,7 +78,7 @@ test.describe('BLACKOUT core journey', () => {
   });
 
   test('chaos mode starts from a seed and fills the timeline', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     await page.getByRole('button', { name: /CHAOS MODE/ }).click();
     await page.getByTestId('play-pause').click();
     await expect(page.getByTestId('system-state')).not.toHaveText('NOMINAL', { timeout: 20000 });
@@ -90,7 +90,7 @@ test.describe('BLACKOUT core journey', () => {
   });
 
   test('share link recreates the failure state', async ({ page, context }, testInfo) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     await page.getByRole('button', { name: /TAT-N1/ }).first().click();
     await page.getByRole('button', { name: 'TAKE OFFLINE' }).click();
     await page.getByRole('button', { name: /PAUSE/ }).click();
@@ -113,7 +113,7 @@ test.describe('BLACKOUT core journey', () => {
   });
 
   test('keyboard operates transport and reset', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     // deterministic order: step first from a fresh paused T+0, then play, then reset
     await page.keyboard.press('ArrowRight');
     await expect(page.getByText(/T\+00:02 \//)).toBeVisible();
@@ -132,7 +132,7 @@ test.describe('BLACKOUT core journey', () => {
 
 test.describe('dependency domains', () => {
   test('projected failure has amber preview treatment across the frame', async ({ page }, info) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     await page.getByTestId('view-hybrid').click();
     const scenario = page.getByTestId('scenario-cascade');
     if (info.project.name === 'desktop') {
@@ -174,7 +174,7 @@ test.describe('dependency domains', () => {
   });
 
   test('scenario lifecycle follows play, pause, completion, replay and reset', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     const scenario = page.getByTestId('scenario-gateway');
     const action = scenario.locator('.bo-scen-go-t');
     await expect(action).toHaveText('ARM');
@@ -202,7 +202,7 @@ test.describe('dependency domains', () => {
   });
 
   test('network view hides the orbital layer, orbit and hybrid reveal it', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     await expect(page.getByTestId('orbit-ladder')).toHaveCount(0);
 
     await page.getByTestId('view-orbit').click();
@@ -219,7 +219,7 @@ test.describe('dependency domains', () => {
   });
 
   test('an isolated ground station degrades ORBIT while the mesh stays partly alive', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?globe');
     await page.getByTestId('view-hybrid').click();
     // isolation scenario: Oceania loses every Pacific path at once
     await page.getByRole('button', { name: /ISLAND CONTINENT/ }).click();

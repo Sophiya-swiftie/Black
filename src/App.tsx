@@ -22,7 +22,7 @@ export default function App() {
     if (!raw) return;
     const ok = useBlackout.getState().applyShare(raw);
     useBlackout.getState().notify(ok ? 'Shared blackout loaded — press PLAY to replay.' : 'Share link was invalid; starting clean.');
-    window.history.replaceState(null, '', window.location.pathname);
+    window.history.replaceState(null, '', window.location.pathname + '?globe');
     if (!ok) return;
   }, []);
 

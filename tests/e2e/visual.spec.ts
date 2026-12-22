@@ -2,7 +2,7 @@ import { test } from '@playwright/test';
 
 // Visual-QA captures → screenshots/<project>-<state>.png (project-aware names).
 async function ready(page: import('@playwright/test').Page) {
-  await page.goto('/');
+  await page.goto('/?globe');
   await page.waitForSelector('#bo-gl canvas, .bo-gl-fallback', { timeout: 30000 });
   await page.waitForTimeout(3000);
   await page.evaluate(() => window.scrollTo(0, 0));
