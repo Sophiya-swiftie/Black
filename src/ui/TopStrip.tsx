@@ -51,11 +51,9 @@ export function TopStrip() {
   return (
     <header className="bo-top" role="banner">
       <div className="bo-brand">
-        <span className="bo-mark" aria-hidden="true">
-          <span className="bo-mark-cut" />
-        </span>
+        <img src="./blankin.svg" alt="" width="36" height="36"/>
         <div className="bo-brand-text">
-          <h1 translate="no">BLACKOUT</h1>
+          <h1 translate="no">BLANKIN</h1>
           <p><a href="?globe" style={{color:"inherit"}}>Return to global view</a></p>
         </div>
       </div>

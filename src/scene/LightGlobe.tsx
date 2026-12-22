@@ -8,7 +8,13 @@ const points = land.dots.map(([lon, lat]) => latLonToVec3(lat, lon));
 const sites = new Map(NODES.map((n) => [n.id, latLonToVec3(n.lat, n.lon)]));
 const routes = EDGES.map((e) => arcCurve(sites.get(e.from)!, sites.get(e.to)!).getPoints(40));
 
-export default function LightGlobe({ interact }: { interact: () => void }) {
+export default function LightGlobe({
+  interact,
+  trace,
+}: {
+  interact: () => void;
+  trace?: string[];
+}) {
   const focus = useBlackout((s) => s.focus);
   const snapshot = useBlackout((s) => s.snapshot);
   const layers = useBlackout((s) => s.layers);
@@ -45,6 +51,10 @@ export default function LightGlobe({ interact }: { interact: () => void }) {
     );
     return { dots, nodes, paths };
   }, [lat, lon]);
+  const stops = new Set(EDGES.filter((e) => trace?.includes(e.id)).flatMap((e) => [e.from, e.to]));
+  const ordered = trace
+    ? [...nodes].sort((a, b) => Number(stops.has(b.id)) - Number(stops.has(a.id)))
+    : nodes;
   const named: typeof nodes = [];
   return (
     <svg
@@ -116,17 +126,19 @@ export default function LightGlobe({ interact }: { interact: () => void }) {
             <path d={paths[i]} stroke="transparent" strokeWidth="13" />
             <path
               d={paths[i]}
-              stroke={color}
-              strokeWidth={rt.status === 'healthy' && !rt.diverted ? 1.6 : 4}
+              stroke={trace?.includes(e.id) ? '#fff482' : color}
+              opacity={trace && !trace.includes(e.id) && rt.status !== 'failed' ? 0.24 : 1}
+              strokeWidth={
+                trace?.includes(e.id) ? 5 : rt.status === 'healthy' && !rt.diverted ? 1.6 : 4
+              }
               strokeDasharray={rt.status === 'failed' ? '8 5' : undefined}
             />
           </g>
         );
       })}
-      {nodes.map((n) => {
+      {ordered.map((n) => {
         const label =
-          n.kind !== 'dns' &&
-          n.kind !== 'cloud' &&
+          (stops.has(n.id) || (n.kind !== 'dns' && n.kind !== 'cloud')) &&
           named.every((v) => Math.abs(v.x - n.x) > 115 || Math.abs(v.y - n.y) > 56) &&
           named.length < 8;
         if (label) named.push(n);

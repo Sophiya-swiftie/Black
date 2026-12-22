@@ -67,7 +67,7 @@ test('judge demo, technical decisions, endpoint controls and benchmarks', async 
   await page.getByLabel('Simulate overload trips', { exact: false }).check();
   const download = page.waitForEvent('download');
   await click('Export CSV');
-  expect((await download).suggestedFilename()).toContain('lifeline-42');
+  expect((await download).suggestedFilename()).toContain('blankin-42');
   await click('Replay trial');
   await expect(page.locator('dialog')).not.toBeVisible();
 });

@@ -1,8 +1,8 @@
 {
-  "name": "lifeline-net",
+  "name": "blankin",
   "version": "0.1.0",
   "private": true,
-  "description": "LifeLine Net campus outage simulator and BLACKOUT global view",
+  "description": "BLANKIN campus outage simulator and BLACKOUT global view",
   "license": "MIT",
   "repository": {
     "type": "git",

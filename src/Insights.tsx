@@ -100,7 +100,7 @@ export function Compare({
         kind,
         +trips,
         'Mean',
-        j ? 'Shortest path' : 'LifeLine',
+        j ? 'Shortest path' : 'BLANKIN',
         ...result.averages.map((row) => row.values[j]),
       ]),
       ...result.reports.flatMap((pair, i) =>
@@ -109,7 +109,7 @@ export function Compare({
           kind,
           +trips,
           i + 1,
-          j ? 'Shortest path' : 'LifeLine',
+          j ? 'Shortest path' : 'BLANKIN',
           ...result.keys.map((key) => row[key]),
         ]),
       ),
@@ -118,7 +118,7 @@ export function Compare({
       .join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = 'lifeline-' + seed + '.csv';
+    a.download = 'blankin-' + seed + '.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -141,7 +141,7 @@ export function Compare({
   const head = (
     <div className="compareRow tableHead">
       <span>Metric</span>
-      <span>LifeLine</span>
+      <span>BLANKIN</span>
       <span>Shortest path</span>
     </div>
   );

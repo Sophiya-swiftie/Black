@@ -53,7 +53,7 @@ export async function recordClip(seconds = 10): Promise<CaptureResult> {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `blackout-replay-${seconds}s.${ext}`;
+        a.download = `blankin-replay-${seconds}s.${ext}`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10_000);
         resolve({ ok: true, message: `${seconds}s replay exported (${ext.toUpperCase()}).` });

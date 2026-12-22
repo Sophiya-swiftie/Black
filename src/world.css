@@ -551,3 +551,161 @@ body:has(.world) {
     margin: 9px 0;
   }
 }
+.brandSymbol {
+  width: 41px;
+  height: 41px;
+  filter: drop-shadow(0 4px 9px #176cff44);
+  transition: transform 0.3s;
+}
+.identity:hover .brandSymbol {
+  transform: rotate(-9deg) scale(1.08);
+}
+.world .identity {
+  letter-spacing: 0.055em;
+  font-weight: 900;
+  font-size: 21px;
+}
+.world .flight,
+.world .flyto {
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  right: 3%;
+  z-index: 3;
+}
+.world .flight {
+  top: 4%;
+}
+.world .flyto {
+  bottom: 3%;
+}
+.world .flight button,
+.world .flyto button {
+  background: #0a1a32de;
+  backdrop-filter: blur(10px);
+  padding: 8px 11px;
+}
+.world .flyto button {
+  font-size: 12px;
+  min-height: 31px;
+  border-radius: 16px;
+}
+.world .flight button:hover,
+.world .flyto button:hover {
+  background: #255cca;
+  color: white;
+}
+.world .key {
+  bottom: 10%;
+  left: 3%;
+  gap: 14px;
+}
+.world .planner select {
+  max-width: 68%;
+  text-overflow: ellipsis;
+}
+.world .planner h3 {
+  color: #fff482;
+  font-size: 20px;
+}
+.world .hopRow {
+  display: flex;
+  gap: 6px;
+  margin: 7px 0;
+}
+.world .hopRow button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  font-size: 12px;
+  text-align: left;
+}
+.world .hopRow small {
+  margin: 0 0 0 auto;
+  white-space: nowrap;
+}
+.world .hopRow button:last-child {
+  color: #ff7890;
+}
+.world.cinema {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #060e20;
+  min-height: 0;
+}
+.world.cinema main {
+  height: 100dvh;
+}
+.world.cinema .sky {
+  height: 100%;
+  flex: 1;
+}
+.world.cinema .sky .bo-gl {
+  top: 50%;
+  transform: translateY(-50%);
+  height: min(100dvh, 100vw) !important;
+}
+.world.cinema aside,
+.world.cinema header,
+.world.cinema .transport {
+  display: none;
+}
+@media (min-width: 1200px) {
+  .world .key {
+    bottom: 4%;
+  }
+}
+@media (max-width: 850px) {
+  .world .identity {
+    font-size: 15px;
+  }
+  .world .brandSymbol {
+    width: 31px;
+    height: 31px;
+  }
+  .world .flight {
+    top: 12px;
+  }
+  .world .flight button {
+    padding: 7px;
+    min-height: 32px;
+  }
+  .world .flyto {
+    left: 0;
+    right: 0;
+    justify-content: center;
+    bottom: 3px;
+    gap: 4px;
+  }
+  .world .flyto button {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+  .world .key {
+    bottom: 42px;
+    left: 4%;
+    gap: 9px;
+  }
+  .world .sky {
+    height: min(126vw, 660px);
+  }
+  .world .sky .bo-gl {
+    top: 11%;
+  }
+  .world.cinema .sky {
+    height: 100dvh;
+  }
+  .world nav button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 390px) {
+  .world .identity {
+    letter-spacing: 0.01em;
+    font-size: 14px;
+  }
+  .world .flyto button {
+    padding: 5px 6px;
+  }
+}

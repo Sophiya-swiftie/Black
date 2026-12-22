@@ -1,4 +1,4 @@
-// Polished PNG snapshot: globe + BLACKOUT mark + scenario + key metric.
+// Polished PNG snapshot: globe + BLANKIN mark + scenario + key metric.
 // Browser-only, no server. Requires preserveDrawingBuffer (enabled).
 
 export interface ShotMeta {
@@ -44,17 +44,16 @@ export async function exportScreenshot(meta: ShotMeta): Promise<{ ok: boolean; m
     ctx.fillStyle = grad;
     ctx.fillRect(0, H - 260, W, 260);
 
-    // mark
-    ctx.fillStyle = '#e8edf1';
-    ctx.fillRect(72, 64, 26, 26);
-    ctx.fillStyle = '#05070b';
-    ctx.fillRect(72, 76, 26, 5);
+    const logo = new Image();
+    logo.src = './blankin.svg';
+    await logo.decode();
+    ctx.drawImage(logo, 56, 49, 48, 48);
     ctx.fillStyle = '#e8edf1';
     ctx.font = '800 44px Archivo, Arial, sans-serif';
-    ctx.fillText('BLACKOUT', 114, 92);
+    ctx.fillText('BLANKIN', 114, 92);
     ctx.fillStyle = '#7fd4dc';
     ctx.font = '500 20px "IBM Plex Mono", monospace';
-    ctx.fillText('BREAK THE INTERNET · WATCH WHAT SURVIVES', 114, 122);
+    ctx.fillText('NETWORK RESILIENCE SIMULATOR', 114, 122);
 
     ctx.fillStyle = '#e8edf1';
     ctx.font = '500 30px "IBM Plex Mono", monospace';
@@ -78,7 +77,7 @@ export async function exportScreenshot(meta: ShotMeta): Promise<{ ok: boolean; m
     const url = out.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
-    a.download = `blackout-${(meta.scenario ?? 'freeplay').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-t${meta.simT.replace(':', '')}.png`;
+    a.download = `blankin-${(meta.scenario ?? 'freeplay').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-t${meta.simT.replace(':', '')}.png`;
     a.click();
     return { ok: true, message: 'PNG snapshot exported (1920×1080).' };
   } catch (err) {

@@ -1,11 +1,18 @@
-# LifeLine Net
+# BLANKIN
 
 **IGNITE 2026 · Problem statement 8**
 Autonomous Internet Outage Survival and Network Intelligence Simulator
 
 [Open the campus simulator](https://sophiya-swiftie.github.io/Black/) · [Open the global simulator](https://sophiya-swiftie.github.io/Black/?globe)
 
-LifeLine Net tests the network you draw. It never connects to campus equipment.
+BLANKIN tests the network you draw. It never connects to campus equipment.
+
+## Try the interactive tools
+
+- Open **What-if lab** on the campus map. Adjust capacity and service demand, then expand a service to see why its rate changes. **Apply test** adds the experiment to history. The preview covers the initial allocation before any cascading trips.
+- Enable **Quick cut** and select a cable to cut it. Select it again to restore full capacity.
+- On the [lightweight globe](https://sophiya-swiftie.github.io/Black/?globe&lite), choose **Routes**. Cut the highlighted New York–Dublin link and compare the new path with the original 62 ms. The planner sums link delays before congestion and only uses working links in enabled layers.
+- Jump to a city with its shortcut. Use **Focus mode** to expand the globe and Escape to return.
 
 ## Demonstrate automatic rerouting
 
@@ -28,7 +35,7 @@ Use **Edit network → Start empty**, add buildings, then cables and services. P
 
 ## What the numbers mean
 
-- Bidirectional links share one bandwidth budget. LifeLine allocates emergency, essential and normal traffic in order, breaking ties by creation order. Each flow takes the lowest-delay path with room for the request, subject to the delay limit. If full delivery fails, it maximizes the usable rate meeting both limits and takes the fastest path at that rate. Ordinary routing uses creation order and the fastest path with any free bandwidth.
+- Bidirectional links share one bandwidth budget. BLANKIN allocates emergency, essential and normal traffic in order, breaking ties by creation order. Each flow takes the lowest-delay path with room for the request, subject to the delay limit. If full delivery fails, it maximizes the usable rate meeting both limits and takes the fastest path at that rate. Ordinary routing uses creation order and the fastest path with any free bandwidth.
 - Delay sums configured one-way milliseconds. Mean delay excludes offline flows. One simulation step equals one second. The timeline measures outages in steps, independent of playback speed. These are model values, not observations of real hardware.
 - In cascade mode, the first cable with more requested traffic than capacity trips each step. With cascade off, excess demand is throttled. The campus model uses one path per flow. The separate global view retains BLACKOUT's multipath model, ten scenarios and scenario sharing.
 - Health check starts from restored links and routers. It ranks all single and double cuts by lost Mbps, comparing emergency first, then essential, then normal. It tries every missing direct connection at 100 Mbps and 6 ms, minimizing summed loss across single cuts including the proposed connection. It skips candidates that worsen intact routing. This heuristic ignores construction cost and physical feasibility.

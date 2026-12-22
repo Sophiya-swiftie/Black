@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 test.describe('BLACKOUT core journey', () => {
   test('first load shows the live globe, nominal state and first-run hint', async ({ page }) => {
     await page.goto('/?globe&advanced');
-    await expect(page.getByRole('heading', { name: 'BLACKOUT' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'BLANKIN' })).toBeVisible();
     await expect(page.getByTestId('system-state')).toHaveText('NOMINAL');
     await expect(page.getByTestId('connectivity')).toHaveText('100%');
     await expect(page.getByTestId('console-mode')).toHaveText('SYSTEM NOMINAL');
@@ -109,7 +109,7 @@ test.describe('BLACKOUT core journey', () => {
     const page2 = await context.newPage();
     await page2.goto(`/?s=${token}&advanced`);
     await expect(page2.getByTestId('system-state')).not.toHaveText('NOMINAL', { timeout: 15000 });
-    await expect(page2.getByText('Shared blackout loaded').first()).toBeVisible();
+    await expect(page2.getByText('Shared simulation loaded').first()).toBeVisible();
   });
 
   test('keyboard operates transport and reset', async ({ page }) => {

@@ -1,9 +1,10 @@
+import { Lab } from './Lab';
+import { FlaskConical, MousePointer2 } from 'lucide-react';
 import { Impact, Decisions, Limits, Compare } from './Insights';
 import { assess, describe } from './analysis';
 import { RadioTower, Zap } from 'lucide-react';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import {
-  Activity,
   Globe2,
   Network,
   ChartNoAxesColumn,
@@ -82,6 +83,7 @@ export default function Life() {
   const [panel, show] = useState(''),
     [id, select] = useState(0);
   const [pos, place] = useState([100, 90]);
+  const [quick, quickMode] = useState(false);
   const [trips, setTrips] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const { n, msg } = frames[at],
@@ -186,6 +188,17 @@ export default function Life() {
     const next = trips && allow ? sequence(net, title) : [{ n: net, msg: title }];
     append(next, next.length > 1);
   }
+  function interact(i: number) {
+    if (!quick) {
+      open('Cable', i);
+      return;
+    }
+    const pct = links[i].pct ? 0 : 100;
+    change(
+      { ...n, links: links.map((v, j) => (i === j ? { ...v, pct } : v)) },
+      label(links[i]) + (pct ? ' restored' : ' cut'),
+    );
+  }
   function editLink(pct: number) {
     change(
       { ...n, links: links.map((x, i) => (i === id ? { ...x, pct } : x)) },
@@ -233,8 +246,8 @@ export default function Life() {
     <>
       <header>
         <strong>
-          <Activity size={26} />
-          LifeLine Net
+          <img className="brandSymbol" alt="" src="./blankin.svg" />
+          BLANKIN
         </strong>
         <nav>
           <button className="active" onClick={() => show('')}>
@@ -284,7 +297,7 @@ export default function Life() {
         </section>
         <Impact data={data} open={() => open('Routing decisions')} />
         <div className="layout">
-          <article>
+          <article className={quick ? 'quick' : ''}>
             <div className="tools">
               <span className={full === flows.length ? 'ok' : 'bad'}>
                 ●{' '}
@@ -352,9 +365,9 @@ export default function Life() {
                       tabIndex={0}
                       aria-label={label(link)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') open('Cable', i);
+                        if (e.key === 'Enter') interact(i);
                       }}
-                      onClick={() => open('Cable', i)}
+                      onClick={() => interact(i)}
                     >
                       <path d={d} fill="none" stroke="transparent" strokeWidth="26" />
                       <path
@@ -472,6 +485,21 @@ export default function Life() {
                   </g>
                 ))}
               </svg>
+            </div>
+            <div className="workbench">
+              <button disabled={!links.length || !flows.length} onClick={() => open('What-if lab')}>
+                <FlaskConical />
+                What-if lab
+              </button>
+              <button aria-pressed={quick} onClick={() => quickMode(!quick)}>
+                {quick ? <MousePointer2 /> : <Scissors />}
+                {quick ? 'Exit quick cut' : 'Quick cut'}
+              </button>
+              <span>
+                {quick
+                  ? 'Tap a cable to cut it or bring it back.'
+                  : 'Preview a fault or test cables with one click.'}
+              </span>
             </div>
             <div className="legend">
               <span>Active</span>
@@ -781,6 +809,7 @@ export default function Life() {
               {i}s · {x.msg}
             </button>
           ))}
+        {panel === 'What-if lab' && <Lab n={n} apply={change} />}
         {panel === 'Edit network' && (
           <>
             <p>Changes save in this browser. Use History to revisit an earlier network.</p>

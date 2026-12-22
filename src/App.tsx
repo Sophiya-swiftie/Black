@@ -22,7 +22,7 @@ export default function App() {
     const raw = new URLSearchParams(window.location.search).get('s');
     if (!raw) return;
     const ok = useBlackout.getState().applyShare(raw);
-    useBlackout.getState().notify(ok ? 'Shared blackout loaded — press PLAY to replay.' : 'Share link was invalid; starting clean.');
+    useBlackout.getState().notify(ok ? 'Shared simulation loaded — press PLAY to replay.' : 'Share link was invalid; starting clean.');
     window.history.replaceState(null, '', window.location.pathname + (new URLSearchParams(location.search).has('advanced')?'?globe&advanced':'?globe'));
     if (!ok) return;
   }, []);

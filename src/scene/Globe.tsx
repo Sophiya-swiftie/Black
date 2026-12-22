@@ -50,7 +50,7 @@ function FirstFrame({ ready }: { ready: () => void }) {
   });
   return null;
 }
-export function GlobeView() {
+export function GlobeView({trace}:{trace?:string[]}) {
   const [lite, setLite] = useState(
     () => new URLSearchParams(location.search).has('lite') || !webglAvailable(),
   );
@@ -101,7 +101,7 @@ export function GlobeView() {
         </span>
       )}
       <div className="places" ref={labels} aria-hidden="true" />
-      {(lite || !ready) && <LightGlobe interact={fallback} />}
+      {(lite || !ready) && <LightGlobe trace={trace} interact={fallback} />}
       {!lite && (
         <RenderBoundary fail={fallback}>
           <Canvas
@@ -127,7 +127,7 @@ export function GlobeView() {
               <ambientLight intensity={0.4} />
               <EarthGlobe />
               <FirstFrame ready={() => setReady(true)} />
-              <Network
+              <Network trace={trace}
                 snapshot={snapshot}
                 failures={failures}
                 layers={layers}

@@ -1,6 +1,7 @@
+import { buildAdjacency, shortestPath } from './core/graph';
+import { Maximize2, Minimize2, ArrowLeftRight, LocateFixed } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import {
-  Activity,
   ArrowLeft,
   ArrowUpRight,
   Globe2,
@@ -65,11 +66,11 @@ const title = (name: string) =>
     : name === 'dns'
       ? 'DNS'
       : name[0].toUpperCase() + name.slice(1).toLowerCase();
-function focus(id: string) {
+function focus(id: string, destination?: string) {
   const edge = edgeById(id);
   const a = nodeById(edge?.from ?? id);
   if (!a) return;
-  const b = nodeById(edge?.to ?? id) ?? a;
+  const b = nodeById(destination ?? edge?.to ?? id) ?? a;
   const delta = ((b.lon - a.lon + 540) % 360) - 180;
   useBlackout.getState().requestFocus(a.lon + delta / 2, (a.lat + b.lat) / 2);
 }
@@ -91,12 +92,42 @@ export function World() {
   function start(id: string) {
     go('Scenarios');
     s.notify(null);
+    record([]);
     s.loadScenario(id);
     s.setPlaying(true);
     const first = scenarioSteps(id)[0];
     if (first) focus(first.id);
     if (matchMedia('(max-width:850px)').matches) window.scrollTo(0, 0);
   }
+  const [from, source] = useState('newyork'),
+    [to, target] = useState('dublin');
+  const [cinema, expand] = useState(false);
+  const [cuts, record] = useState<string[]>([]);
+  useEffect(() => {
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') expand(false);
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, []);
+  const eligible = EDGES.filter(
+    (e) =>
+      s.layers[e.kind] &&
+      edges[e.id].status !== 'failed' &&
+      [e.from, e.to].every(
+        (id) => id === from || id === to || !['cloud', 'dns'].includes(nodeById(id)!.kind),
+      ),
+  );
+  const path =
+    tab === 'Routes' && from !== to ? shortestPath(buildAdjacency(eligible), from, to) : null;
+  const lastCut = cuts.filter((id) => edges[id]?.status === 'failed').at(-1);
+  const cities = NODES.slice()
+    .sort((a, b) => a.label.localeCompare(b.label))
+    .map((n) => (
+      <option key={n.id} value={n.id}>
+        {n.label}
+      </option>
+    ));
   const current = getScenario(s.scenarioId);
   const pick = s.selection;
   useEffect(() => {
@@ -122,15 +153,16 @@ export function World() {
   function go(name: string) {
     s.select(null);
     change(name);
+    if (name === 'Routes') focus(from, to);
     if (name === 'Settings')
       document.querySelector('.world nav')?.scrollIntoView({ block: 'nearest' });
   }
   return (
-    <div className="world">
+    <div className={cinema ? 'world cinema' : 'world'}>
       <header>
         <a href="./" className="identity">
-          <Activity />
-          LifeLine Net
+          <img className="brandSymbol" alt="" src="./blankin.svg" />
+          BLANKIN
         </a>
         <a href="./">
           <ArrowLeft />
@@ -153,7 +185,39 @@ export function World() {
               <X />
             </button>
           )}
-          <GlobeView />
+          <GlobeView trace={!pick ? path?.edgeIds : undefined} />
+          <div className="flight">
+            <button
+              aria-label={cinema ? 'Exit focus mode' : 'Focus mode'}
+              title="Focus mode"
+              onClick={() => expand(!cinema)}
+            >
+              {cinema ? <Minimize2 /> : <Maximize2 />}
+            </button>
+            <button
+              title="Recenter"
+              aria-label="Recenter globe"
+              onClick={() => s.requestFocus(26, 18)}
+            >
+              <LocateFixed />
+            </button>
+          </div>
+          <div className="flyto">
+            {['mumbai', 'london', 'newyork', 'tokyo', 'sydney'].map((id) => (
+              <button
+                key={id}
+                onClick={() => {
+                  focus(id);
+                  if (!cinema) {
+                    go('Explore');
+                    s.select({ kind: 'node', id });
+                  }
+                }}
+              >
+                {place(id)}
+              </button>
+            ))}
+          </div>
           <div className="heading">
             <h1>Global network</h1>
             <p>
@@ -186,6 +250,7 @@ export function World() {
             <button
               aria-label="Reset"
               onClick={() => {
+                record([]);
                 s.reset();
                 go('Scenarios');
                 s.requestFocus(26, 18);
@@ -304,7 +369,7 @@ export function World() {
           )}
         </section>
         <nav>
-          {['Scenarios', 'Explore', 'Activity'].map((t) => (
+          {['Scenarios', 'Explore', 'Routes', 'Activity'].map((t) => (
             <button key={t} aria-label={t} aria-pressed={tab === t && !pick} onClick={() => go(t)}>
               {t}
               {t === 'Activity' && events.length ? ' · ' + events.length : ''}
@@ -398,6 +463,98 @@ export function World() {
                   <ChevronRight />
                 </button>
               ))}
+            </div>
+          ) : tab === 'Routes' ? (
+            <div className="detail planner">
+              <h2>Find a route</h2>
+              <p>
+                Trace the fastest visible working links. Delays are estimates before congestion.
+              </p>
+              <label>
+                From
+                <select
+                  aria-label="Origin city"
+                  value={from}
+                  onChange={(e) => {
+                    source(e.target.value);
+                    focus(e.target.value, to);
+                  }}
+                >
+                  {cities}
+                </select>
+              </label>
+              <button
+                aria-label="Swap cities"
+                onClick={() => {
+                  source(to);
+                  target(from);
+                  focus(to, from);
+                }}
+              >
+                <ArrowLeftRight />
+                Swap cities
+              </button>
+              <label>
+                To
+                <select
+                  aria-label="Destination city"
+                  value={to}
+                  onChange={(e) => {
+                    target(e.target.value);
+                    focus(from, e.target.value);
+                  }}
+                >
+                  {cities}
+                </select>
+              </label>
+              {path ? (
+                <>
+                  <h3 aria-live="polite">
+                    {path.cost} ms · {path.edgeIds.length}{' '}
+                    {path.edgeIds.length === 1 ? 'link' : 'links'}
+                  </h3>
+                  <p>{path.nodes.map(place).join(' → ')}</p>
+                  {path.edgeIds.map((id, i) => (
+                    <div className="hopRow" key={id}>
+                      <button onClick={() => focus(id)}>
+                        <MapPin />
+                        {place(path.nodes[i])} → {place(path.nodes[i + 1])}
+                        <small>{edgeById(id)?.latencyMs} ms</small>
+                      </button>
+                      <button
+                        aria-label={'Cut ' + routeName(id)}
+                        title="Cut this link"
+                        onClick={() => {
+                          focus(id);
+                          record([...cuts, id]);
+                          s.takeOffline('edge', id);
+                        }}
+                      >
+                        <Scissors />
+                      </button>
+                    </div>
+                  ))}
+                  <p>Select a segment to center the globe. Cut it to test the next fastest path.</p>
+                </>
+              ) : (
+                <p>
+                  {from === to
+                    ? 'Choose two different sites.'
+                    : 'No route through the active layers. Check the endpoints or restore a connection.'}
+                </p>
+              )}
+              {lastCut && (
+                <button
+                  className="repair"
+                  onClick={() => {
+                    s.recover('edge', lastCut);
+                    record(cuts.filter((x) => x !== lastCut));
+                  }}
+                >
+                  <Wrench />
+                  Restore {routeName(lastCut)}
+                </button>
+              )}
             </div>
           ) : tab === 'Settings' ? (
             <div className="detail">

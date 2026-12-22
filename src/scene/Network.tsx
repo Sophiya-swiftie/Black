@@ -75,6 +75,7 @@ export interface SelectionRef {
 }
 
 interface Props {
+  trace?:string[];
   snapshot: Snapshot;
   failures: Failure[];
   layers: Layers;
@@ -156,6 +157,7 @@ function arcStyle(
 }
 
 function Arcs({
+  trace,
   snapshot,
   layers,
   selection,
@@ -177,10 +179,10 @@ function Arcs({
           key={e.id}
           edgeId={e.id}
           snapshot={snapshot}
-          selected={selection?.kind === 'edge' && selection.id === e.id}
+          selected={!!trace?.includes(e.id)||selection?.kind === 'edge' && selection.id === e.id}
           hovered={hoverEdge === e.id}
           preview={!!(previewEdges?.has(e.id) || previewNodes?.has(e.from) || previewNodes?.has(e.to) || (projected && snapshot.edges[e.id]?.status !== 'healthy'))}
-          dimmed={dimmed}
+          dimmed={dimmed||!!trace}
           onSelect={onSelect}
           onHoverEdge={onHoverEdge}
         />
@@ -226,6 +228,7 @@ function ArcLine({
 
   const st = arcStyle(edgeId, snapshot, hovered, selected, preview);
   const failed = snapshot.edges[edgeId]?.status === 'failed';
+  if(selected&&!failed)st.color=new THREE.Color('#fff482')
   line.material.color.copy(st.color);
   // Failed routes stay visibly wounded (scar), not ghosted.
   const base = failed && !preview ? Math.max(st.opacity, 0.68) : st.opacity;
