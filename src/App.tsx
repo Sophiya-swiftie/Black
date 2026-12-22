@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { GlobeView } from './scene/Globe';
 import { advanceClock, useBlackout } from './state/store';
+import { World } from './World';
 import { FirstRun } from './ui/FirstRun';
 import { ImpactConsole } from './ui/ImpactConsole';
 import { Inspector } from './ui/Inspector';
@@ -22,7 +23,7 @@ export default function App() {
     if (!raw) return;
     const ok = useBlackout.getState().applyShare(raw);
     useBlackout.getState().notify(ok ? 'Shared blackout loaded — press PLAY to replay.' : 'Share link was invalid; starting clean.');
-    window.history.replaceState(null, '', window.location.pathname + '?globe');
+    window.history.replaceState(null, '', window.location.pathname + (new URLSearchParams(location.search).has('advanced')?'?globe&advanced':'?globe'));
     if (!ok) return;
   }, []);
 
@@ -49,7 +50,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+      if (t && (t.tagName === 'BUTTON' || t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
       const s = useBlackout.getState();
       if (e.code === 'Space') {
         e.preventDefault();
@@ -70,6 +71,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  if (!new URLSearchParams(location.search).has('advanced')) return <World/>;
   return (
     <div className={`bo-app${reducedMotion ? ' bo-reduced' : ''}${projected ? ' bo-projected' : ''}`}>
       <a href="#bo-main" className="bo-skip">

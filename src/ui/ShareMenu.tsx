@@ -18,10 +18,10 @@ export function ShareMenu({ onClose }: { onClose: () => void }) {
   return (
     <div className="bo-share" role="dialog" aria-label="Share and export">
       <div className="bo-share-head">
-        <h2>SHARE THIS BLACKOUT</h2>
+        <h2>Share simulation</h2>
         <button type="button" onClick={onClose} aria-label="Close share panel">✕</button>
       </div>
-      <p className="bo-note">Links encode scenario + seed + failures, and reopen exactly.</p>
+      <p className="bo-note">Share your scenario, timing and failures.</p>
       <div className="bo-share-grid">
         <button
           type="button"

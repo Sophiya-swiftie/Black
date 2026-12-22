@@ -56,7 +56,7 @@ export function TopStrip() {
         </span>
         <div className="bo-brand-text">
           <h1 translate="no">BLACKOUT</h1>
-          <p><a href="./" style={{color:"inherit"}}>Return to LifeLine Net</a></p>
+          <p><a href="?globe" style={{color:"inherit"}}>Return to global view</a></p>
         </div>
       </div>
 

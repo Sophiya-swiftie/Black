@@ -2,8 +2,8 @@
 
 Fetches world-atlas land 110m TopoJSON (derived from Natural Earth, public
 domain; world-atlas is ISC licensed) and samples a deterministic set of
-surface dots for the dotted-globe render. Falls back to a procedural
-graticule-only file when offline.
+surface dots for the dotted-globe render. Keeps the existing
+dot file when offline.
 
 Output: src/data/landDots.json -> {"dots": [[lon, lat], ...], "source": ...}
 Manifest entry belongs in docs/DATA_SOURCES.md.
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import math
-import random
+
 import sys
 import urllib.request
 from pathlib import Path
@@ -31,41 +31,26 @@ def fetch(url: str) -> dict:
         return json.loads(r.read().decode("utf-8"))
 
 
-def ring_area(ring) -> float:
-    s = 0.0
-    for i in range(len(ring) - 1):
-        s += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][0]
-    return abs(s) / 2.0
-
-
-def sample_geom(geoms: list, count: int, seed: int) -> list:
-    rnd = random.Random(seed)
-    # Weight rings by planar area so big landmasses get proportional dots.
-    weighted: list[tuple[float, list]] = []
-    for g in geoms:
-        if g["type"] == "Polygon":
-            for ring in g["coordinates"]:
-                weighted.append((ring_area(ring), ring))
-        elif g["type"] == "MultiPolygon":
-            for poly in g["coordinates"]:
-                for ring in poly:
-                    weighted.append((ring_area(ring), ring))
-    total = sum(w for w, _ in weighted) or 1.0
-    dots: list[list[float]] = []
-    for w, ring in weighted:
-        n = max(1, round(count * w / total))
-        for _ in range(n):
-            i = rnd.randrange(len(ring) - 1)
-            a = ring[i]
-            b = ring[(i + 1) % (len(ring) - 1)]
-            f = rnd.random()
-            lon = a[0] + (b[0] - a[0]) * f
-            lat = a[1] + (b[1] - a[1]) * f
-            lat = max(-84.0, min(84.0, lat))
-            dots.append([round(lon, 2), round(lat, 2)])
-    rnd.shuffle(dots)
-    return dots[:count]
-
+def sample_geom(geoms: list) -> list:
+    """Scan polygon interiors on constant latitude rows with even surface spacing."""
+    dots = []
+    for geom in geoms:
+        polygons = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
+        for polygon in polygons:
+            if not polygon:
+                continue
+            rows = {}
+            for ring in polygon:
+                for (x, y), (u, v) in zip(ring, ring[1:]):
+                    for row in range(math.ceil(min(y, v)), math.ceil(max(y, v))):
+                        rows.setdefault(row, []).append(x + (row-y)*(u-x)/(v-y))
+            for lat, xs in rows.items():
+                xs.sort()
+                step = 1 / max(0.02, math.cos(math.radians(lat)))
+                for start, end in zip(xs[::2], xs[1::2]):
+                    for column in range(math.ceil(start/step), math.ceil(end/step)):
+                        dots.append([round(column*step, 2), lat])
+    return dots
 
 def topo_to_geoms(topo: dict) -> list:
     # Minimal TopoJSON decoder: transform + arcs, no quantization surprises.
@@ -89,7 +74,7 @@ def topo_to_geoms(topo: dict) -> list:
 
     geoms = []
     for obj in topo["objects"].values():
-        for geom in obj["geometries"]:
+        for geom in obj.get("geometries", [obj]):
             t = geom["type"]
             a = geom["arcs"]
             if t == "Polygon":
@@ -117,12 +102,11 @@ def main() -> int:
         except Exception as e:  # noqa: BLE001 - offline fallback below
             print(f"fetch failed ({url}): {e}")
     if topo is None:
-        print("OFFLINE: writing empty dot set (graticule-only fallback).")
+        print("Offline. Keeping existing dots.")
         OUT.parent.mkdir(parents=True, exist_ok=True)
-        OUT.write_text(json.dumps({"dots": [], "source": "offline-fallback-graticule", "count": 0}))
-        return 0
+        return 1
     geoms = topo_to_geoms(topo)
-    dots = sample_geom(geoms, 5200, seed=20261006)
+    dots = sample_geom(geoms)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
         json.dumps(

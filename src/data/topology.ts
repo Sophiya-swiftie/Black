@@ -1,3 +1,4 @@
+import {extraLinks,extraNodes} from './expansion';
 // BLACKOUT simplified educational topology.
 // DISCLAIMER: synthetic model. City coordinates are geographic facts used for
 // placement; capacities, demands, latencies and corridor names are INVENTED
@@ -103,6 +104,8 @@ export const EDGES: SimEdge[] = [
   { id: 'e-dns-8', label: 'DNS-SYNC-2 · EU ↔ AP sync', kind: 'dns', from: 'dns-eu', to: 'dns-ap', capacity: 15, demand: 6, latencyMs: 110, corridor: 'DNS sync', note: 'Simulated zone-sync path.' },
 ];
 
+NODES.push(...extraNodes);
+EDGES.push(...extraLinks(NODES));
 export const NODE_IDS = new Set(NODES.map((n) => n.id));
 export const EDGE_IDS = new Set(EDGES.map((e) => e.id));
 

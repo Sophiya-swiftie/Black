@@ -4,7 +4,7 @@ import { test } from '@playwright/test';
 // Wall-time bounded (8s per phase) so it terminates on any hardware.
 test('perf probe', async ({ page }) => {
   test.setTimeout(120000);
-  await page.goto('/?globe');
+  await page.goto('/?globe&advanced');
   await page.waitForSelector('#bo-gl canvas', { timeout: 30000 });
   await page.waitForTimeout(3000);
   const measure = (label: string) =>

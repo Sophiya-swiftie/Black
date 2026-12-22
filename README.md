@@ -29,6 +29,12 @@ Use **Edit network → Start empty**, add buildings, then cables and services. P
 - Compare uses the same 100 seeded pairs of distinct cable cuts for both algorithms. On the original campus with seed 42, mean emergency shortfall is 15.30 Mbps with priority versus 42.95 Mbps with ordinary routing. Normal shortfall increases from 7.45 to 35.35 Mbps. Both analyses exclude cascade trips.
 - This prototype targets small, synthetic networks. It has not been validated against a live deployment.
 
+## Global network
+
+Open **Global view** for 44 synthetic sites and 90 routes across nine regions. Drag to rotate and scroll or pinch to zoom. Select **Explore** and search for Nairobi, Kolkata or another city to inspect local connections. Take a site offline, send a traffic surge through a route, or start a scenario. **Activity** shows the affected regions and events as the simulation runs. **Settings** contains layer filters, motion preferences and a link to the separate advanced console.
+
+The added links change how failures propagate. Replaying older shared scenarios on this topology may give different results. Regional links and demand values are illustrative. Geographic labels are approximate.
+
 ## Run locally
 
 Use Node 22.12+ and npm.

@@ -1,0 +1,455 @@
+body:has(.world) {
+  overflow: auto;
+  background: #060e20;
+}
+.world {
+  --line: #21314b;
+  --soft: #9aafcd;
+  --cyan: #64daff;
+  height: 100dvh;
+  min-height: 580px;
+  display: grid;
+  grid-template-columns: 1fr clamp(350px, 28vw, 435px);
+  grid-template-rows: 70px minmax(0, 1fr);
+  color: #f3f8ff;
+  font:
+    600 14px 'Manrope Variable',
+    sans-serif;
+}
+.world header,
+.world a,
+.world button,
+.world .row,
+.world label,
+.world .figures,
+.world .transport,
+.world h2,
+.world nav,
+.world .key {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.world header {
+  grid-column: 1/-1;
+  border-bottom: 1px solid var(--line);
+  padding: 0 2.5vw;
+  position: relative;
+  z-index: 5;
+  background: #091325;
+}
+.world button,
+.world select,
+.world a {
+  background: #122139;
+  border: 1px solid #263954;
+  color: #e0eeff;
+  font:
+    700 13px 'Manrope Variable',
+    sans-serif;
+  letter-spacing: 0;
+  text-decoration: none;
+  text-transform: none;
+  padding: 10px 13px;
+  border-radius: 10px;
+  cursor: pointer;
+  min-height: 40px;
+  justify-content: center;
+}
+.world .lucide {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.world .identity {
+  margin-right: auto;
+  font-size: 22px;
+  letter-spacing: -1px;
+  font-weight: 850;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.world .identity svg {
+  background: #2366f4;
+  width: 37px;
+  height: 37px;
+  padding: 6px;
+  border-radius: 11px;
+}
+.world button:hover,
+.world a:hover,
+.world button[aria-pressed='true'] {
+  background: #203c63;
+  color: white;
+}
+.world main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.world .sky {
+  position: relative;
+  flex: 1;
+  isolation: isolate;
+  overflow: hidden;
+}
+.world .heading,
+.world .key {
+  position: absolute;
+  left: 3vw;
+  pointer-events: none;
+  z-index: 2;
+}
+.world .heading {
+  top: 4%;
+}
+.world h1,
+.world h2,
+.world h3 {
+  font:
+    800 21px 'Manrope Variable',
+    sans-serif;
+  text-transform: none;
+  letter-spacing: -0.04em;
+  margin: 0;
+  justify-content: space-between;
+}
+.world h1 {
+  font-size: clamp(25px, 2.45vw, 40px);
+}
+.world p,
+.world small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 5px 0 0;
+  font-weight: 550;
+}
+.world .key {
+  bottom: 4%;
+  gap: 20px;
+  color: #c1d4eb;
+  font-size: 12px;
+}
+.world .key span:before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 7px;
+  background: #4cdeff;
+}
+.world .key span:nth-child(2):before {
+  background: #3fd6b2;
+}
+.world .key span:nth-child(3):before {
+  background: #e8a33d;
+}
+.world .key span:nth-child(4):before {
+  background: #ff4567;
+}
+.world .transport {
+  margin: 0 2.5vw 24px;
+  padding: 14px;
+  background: #0f1c32;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.world .transport input {
+  flex: 1;
+  min-width: 35px;
+  accent-color: #5e92ff;
+}
+.world .transport small {
+  font-size: 11px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.world .blue {
+  background: #2765f1;
+  color: white;
+  border-color: #3476ff;
+}
+.world aside {
+  min-height: 0;
+  background: #0c172a;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+.world .pulse {
+  padding: 26px 22px;
+}
+.world em {
+  font: 700 12px 'Manrope Variable';
+  color: #53e5bd;
+  background: #103035;
+  padding: 6px 11px;
+  border-radius: 16px;
+  letter-spacing: 0;
+}
+.world .alert {
+  color: #ffb478;
+  background: #352621;
+}
+.world .figures {
+  margin-top: 22px;
+  color: var(--soft);
+  font-size: 12px;
+  justify-content: space-between;
+}
+.world strong {
+  display: block;
+  color: white;
+  font-size: clamp(21px, 1.75vw, 28px);
+  letter-spacing: -1px;
+  font-weight: 800;
+}
+.world nav {
+  border-block: 1px solid var(--line);
+  gap: 0;
+}
+.world nav button,
+.world button.entry {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+.world nav button {
+  flex: 1;
+  padding: 15px 3px;
+  color: var(--soft);
+}
+.world nav button[aria-pressed='true'] {
+  color: #89b9ff;
+  background: #112240;
+  box-shadow: inset 0 -2px #558cff;
+}
+.world .scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #263c5b transparent;
+  padding: 4px 20px 22px;
+}
+.world .scroll > p {
+  margin: 13px 0 3px;
+}
+.world button.entry {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 16px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  color: #f2f7ff;
+}
+.world .entry:hover,
+.world .entry[aria-pressed='true'] {
+  background: #132744;
+}
+.world .entry i {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border-radius: 12px;
+  color: #77b0ff;
+  background: #172f52;
+  flex: none;
+}
+.world .entry:nth-child(3n) i {
+  background: #302546;
+  color: #c2a3ff;
+}
+.world .entry:nth-child(3n + 1) i {
+  background: #11323d;
+  color: #69d7d3;
+}
+.world .entry > svg:last-child {
+  margin-left: auto;
+  width: 15px;
+  color: #8da4c8;
+}
+.world .entry small {
+  font-size: 12px;
+  margin-top: 4px;
+}
+.world .detail {
+  padding-top: 16px;
+}
+.world .detail p {
+  margin: 12px 0;
+}
+.world h3 {
+  font-size: 16px;
+  margin: 24px 0 6px;
+}
+.world label {
+  justify-content: space-between;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.world .search {
+  position: sticky;
+  top: 0;
+  background: #0c172a;
+}
+.world .search input {
+  width: 100%;
+  font: inherit;
+  background: #142440;
+  color: white;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+}
+.world .detail a {
+  margin-top: 22px;
+}
+.world .bo-share {
+  background: #101f36;
+  top: 65px;
+  right: 10px;
+  border-radius: 16px;
+  max-width: 95vw;
+}
+.world .bo-share h2 {
+  font-size: 15px;
+}
+@media (max-aspect-ratio: 13/10) and (min-width: 851px) {
+  .world .sky .bo-gl {
+    height: 65vw !important;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+@media (max-width: 850px) {
+  .world {
+    display: block;
+    height: auto;
+  }
+  .world header {
+    height: 60px;
+    gap: 5px;
+  }
+  .world .identity {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .world .identity svg {
+    width: 30px;
+    height: 30px;
+  }
+  .world header button,
+  .world header a:not(.identity) {
+    font-size: 12px;
+    padding: 7px;
+    gap: 4px;
+    min-height: 34px;
+  }
+  .world .sky {
+    flex: none;
+    height: min(116vw, 610px);
+  }
+  .world .sky .bo-gl {
+    height: min(97vw, 510px) !important;
+    top: 13%;
+  }
+  .world .heading {
+    top: 12px;
+    left: 5%;
+  }
+  .world .heading p {
+    font-size: 11px;
+    margin: 0;
+  }
+  .world .key {
+    bottom: 2%;
+    font-size: 11px;
+    gap: 11px;
+    left: 5%;
+  }
+  .world .transport {
+    margin: 10px;
+    padding: 10px;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .world .transport button,
+  .world select {
+    padding: 7px;
+  }
+  .world .pulse {
+    padding: 18px;
+  }
+  .world .figures {
+    margin-top: 10px;
+  }
+  .world .scroll {
+    overflow: visible;
+  }
+  .world .search {
+    top: 0;
+  }
+}
+@media (max-width: 420px) {
+  .world header button svg:not(:only-child),
+  .world header a:not(.identity) svg {
+    display: none;
+  }
+}
+.world select {
+  width: auto;
+}
+.world .transport div {
+  flex: none;
+  max-width: 35%;
+}
+.world .transport input {
+  width: 0;
+}
+.world .places {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.world .places span {
+  position: absolute;
+  white-space: nowrap;
+  padding: 3px 7px;
+  background: #081936de;
+  color: #e6f3ff;
+  border: 1px solid #5580ad88;
+  font-size: 11px;
+  border-radius: 6px;
+  box-shadow: 0 2px 10px #00143144;
+}
+.world .heading,
+.world .key {
+  text-shadow: 0 2px 5px #02091e;
+}
+@media (max-width: 500px) {
+  .world .places span {
+    font-size: 10px;
+  }
+  .world .transport select {
+    padding: 4px;
+  }
+}
+.world .message {
+  position: absolute;
+  bottom: 10%;
+  left: 10%;
+  max-width: 80%;
+  z-index: 4;
+}
+.world .bo-scene-mode {
+  top: auto;
+  bottom: 10%;
+  left: 5%;
+}

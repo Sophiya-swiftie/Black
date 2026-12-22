@@ -29,13 +29,13 @@ const EARTH_FRAG = /* glsl */ `
     vec3 viewDir = vec3(0.0, 0.0, 1.0);
     float ndl = dot(normalize(vPos), uSunDir);
     float day = smoothstep(-0.25, 0.55, ndl);
-    vec3 night = vec3(0.035, 0.047, 0.066);
-    vec3 dayT = vec3(0.037, 0.051, 0.071);
+    vec3 night = vec3(0.016, 0.057, 0.145);
+    vec3 dayT = vec3(0.025, 0.125, 0.28);
     vec3 col = mix(night, dayT, day * 0.85) * uSurfaceGain;
     float polar = smoothstep(0.55, 0.95, abs(normalize(vPos).y));
     col *= 1.0 - polar * 0.35;
     float fres = pow(1.0 - abs(dot(n, viewDir)), 2.6);
-    vec3 rimCol = vec3(0.36, 0.72, 0.78);
+    vec3 rimCol = vec3(0.14, 0.49, 1.0);
     col += rimCol * fres * mix(0.55, 0.22, day);
     col += vec3(0.05, 0.035, 0.02) * smoothstep(0.0, 0.25, ndl) * (1.0 - smoothstep(0.25, 0.6, ndl));
     col += (hash(gl_FragCoord.xy + uTime) - 0.5) * 0.012;
@@ -55,7 +55,7 @@ const ATMO_FRAG = /* glsl */ `
   varying vec3 vNormal;
   void main() {
     float rim = pow(max(0.0, 0.72 - abs(vNormal.z)), 2.2);
-    vec3 col = vec3(0.30, 0.62, 0.70) * rim * 0.9;
+    vec3 col = vec3(0.13, 0.53, 1.0) * rim * 0.9;
     gl_FragColor = vec4(col, rim * 0.85);
   }
 `;
@@ -115,16 +115,16 @@ export function EarthGlobe({ reducedMotion, highQuality }: { reducedMotion: bool
       </mesh>
       <points geometry={dots}>
         <pointsMaterial
-          size={0.0075}
+          size={0.015}
           sizeAttenuation
-          color="#93a7bd"
+          color="#539afa"
           transparent
-          opacity={0.6}
+          opacity={0.88}
           depthWrite={false}
         />
       </points>
       <lineSegments geometry={grat}>
-        <lineBasicMaterial color="#22303e" transparent opacity={0.42} depthWrite={false} />
+        <lineBasicMaterial color="#3162a8" transparent opacity={0.42} depthWrite={false} />
       </lineSegments>
     </group>
   );

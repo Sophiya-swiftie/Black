@@ -13,17 +13,26 @@ export function latLonToVec3(lat: number, lon: number, r = GLOBE_R): THREE.Vecto
   return new THREE.Vector3(x, y, z);
 }
 
-/** Elevated quadratic-bezier arc between two surface points. */
-export function arcCurve(a: THREE.Vector3, b: THREE.Vector3): THREE.QuadraticBezierCurve3 {
+/** Follow a great circle, adding a smooth arc above the surface even on long crossings. */
+export function arcCurve(a: THREE.Vector3, b: THREE.Vector3): THREE.Curve<THREE.Vector3> {
   const angle = a.angleTo(b);
-  const mid = a.clone().add(b);
-  if (mid.lengthSq() < 1e-6) mid.set(a.y, a.z, a.x); // antipodal fallback
-  mid.normalize();
-  const alt = GLOBE_R * (0.05 + 0.3 * (angle / Math.PI));
-  const control = mid.multiplyScalar(GLOBE_R + alt);
-  return new THREE.QuadraticBezierCurve3(a.clone(), control, b.clone());
+  const axis = a.clone().cross(b).normalize();
+  const height = 0.02 + (0.22 * angle) / Math.PI;
+  class RouteArc extends THREE.Curve<THREE.Vector3> {
+    constructor(private readonly elevation:number) {
+      super();
+    }
+    override getPoint(t: number, target = new THREE.Vector3()) {
+      return target
+        .copy(a)
+        .applyAxisAngle(axis, angle * t)
+        .setLength(
+          THREE.MathUtils.lerp(a.length(), b.length(), t) + this.elevation * Math.sin(Math.PI * t),
+        );
+    }
+  }
+  return new RouteArc(height);
 }
-
 /** Faint graticule line segments every `step` degrees. */
 export function graticuleGeometry(step = 15, r = GLOBE_R * 1.001): THREE.BufferGeometry {
   const pts: number[] = [];

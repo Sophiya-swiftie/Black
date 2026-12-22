@@ -13,16 +13,16 @@ import { useBlackout, type Layers } from '../state/store';
 import { arcCurve, GLOBE_R, latLonToVec3 } from './geo';
 
 export const C = {
-  healthy: new THREE.Color('#5f7f8f'),
-  healthyHi: new THREE.Color('#7fd4dc'),
+  healthy: new THREE.Color('#4cdeff'),
+  healthyHi: new THREE.Color('#ffffff'),
   diverted: new THREE.Color('#3fd6b2'),
   strained: new THREE.Color('#e8a33d'),
   overloaded: new THREE.Color('#e8643d'),
-  failed: new THREE.Color('#c1362f'),
+  failed: new THREE.Color('#ff4567'),
   /** scenario preview rail — amber means armed, never failed */
   armed: new THREE.Color('#a8762c'),
   armedHi: new THREE.Color('#e8a33d'),
-  nodeWhite: new THREE.Color('#c9d5de'),
+  nodeWhite: new THREE.Color('#ffffff'),
   nodeAmber: new THREE.Color('#e8a33d'),
   nodeRed: new THREE.Color('#e0574a'),
   nodeDim: new THREE.Color('#4a2b28'),
@@ -32,7 +32,7 @@ const ARC_SEGS = 56;
 
 interface EdgeGeom {
   id: string;
-  curve: THREE.QuadraticBezierCurve3;
+  curve: THREE.Curve<THREE.Vector3>;
   points: Float32Array;
   lineGeom: THREE.BufferGeometry;
   mid: THREE.Vector3;
@@ -117,7 +117,7 @@ function Scars({ snapshot, layers, projected }: { snapshot: Snapshot; layers: La
   return (
     <group>
       {failed.map((e) => {
-        const mid = edgeGeom(e.id).mid.clone().setLength(GLOBE_R * 1.012);
+        const mid = edgeGeom(e.id).mid.clone();
         return (
           <mesh key={e.id} geometry={scarGeom} position={mid}>
             <meshBasicMaterial color={projected ? C.armedHi : '#8f1f18'} wireframe={projected} transparent opacity={projected ? 0.65 : 1} toneMapped={false} />
@@ -150,7 +150,7 @@ function arcStyle(
   if (rt.status === 'strained')
     return { color: C.strained, opacity: selected || hovered ? 1 : 0.9 };
   if (rt.diverted > 0.5) return { color: C.diverted, opacity: selected || hovered ? 1 : 0.85 };
-  return { color: hovered || selected ? C.healthyHi : C.healthy, opacity: hovered || selected ? 0.9 : 0.42 };
+  return { color: hovered || selected ? C.healthyHi : C.healthy, opacity: hovered || selected ? 1 : 0.78 };
 }
 
 function Arcs({
@@ -254,7 +254,7 @@ function ArcLine({
 
 interface Pulse {
   edgeId: string;
-  curve: THREE.QuadraticBezierCurve3;
+  curve: THREE.Curve<THREE.Vector3>;
   speed: number;
   offset: number;
 }
@@ -329,7 +329,7 @@ function Pulses({ snapshot, layers, reducedMotion, dimmed, projected, previewEdg
   return (
     <points ref={ref} geometry={geom}>
       <pointsMaterial
-        size={0.013}
+        size={0.016}
         sizeAttenuation
         vertexColors
         transparent
@@ -365,7 +365,7 @@ function NodeMarkers({ snapshot, selection, onSelect, projected, previewNodes }:
           <group key={n.id} position={pos}>
             <mesh
               geometry={nodeGeoms[n.kind]}
-              scale={sel || hov ? 1.7 : 1}
+              scale={sel || hov ? 2 : 1.3}
               onClick={(ev: ThreeEvent<MouseEvent>) => {
                 ev.stopPropagation();
                 onSelect({ kind: 'node', id: n.id });
@@ -396,7 +396,7 @@ function NodeMarkers({ snapshot, selection, onSelect, projected, previewNodes }:
               <Billboard>
                 <mesh>
                   <ringGeometry args={[0.032, 0.036, 40]} />
-                  <meshBasicMaterial color="#7fd4dc" transparent opacity={0.95} depthWrite={false} side={THREE.DoubleSide} />
+                  <meshBasicMaterial color="#ffffff" transparent opacity={0.95} depthWrite={false} side={THREE.DoubleSide} />
                 </mesh>
               </Billboard>
             )}
@@ -465,7 +465,7 @@ function ShockRing({ failure, age, reducedMotion }: { failure: Failure; age: num
       return n ? latLonToVec3(n.lat, n.lon, GLOBE_R * 1.01) : new THREE.Vector3();
     }
     try {
-      return edgeGeom(failure.id).mid.clone().setLength(GLOBE_R * 1.02);
+      return edgeGeom(failure.id).mid.clone();
     } catch {
       return new THREE.Vector3();
     }

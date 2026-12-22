@@ -1,3 +1,4 @@
+import { NODES, edgeById } from '../data/topology';
 // Canvas shell: camera rig, adaptive quality, restrained post-processing.
 
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
@@ -14,7 +15,8 @@ import { useBlackout } from '../state/store';
 
 const Fx = lazy(() => import('./Fx').then((m) => ({ default: m.Fx })));
 
-function webglAvailable(): boolean {  try {
+function webglAvailable(): boolean {
+  try {
     const c = document.createElement('canvas');
     return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
   } catch {
@@ -23,6 +25,7 @@ function webglAvailable(): boolean {  try {
 }
 
 export function GlobeView() {
+  const labels = useRef<HTMLDivElement>(null);
   const ok = useMemo(() => (typeof window === 'undefined' ? true : webglAvailable()), []);
   const snapshot = useBlackout((s) => s.snapshot);
   const orbit = useBlackout((s) => s.orbit);
@@ -42,7 +45,8 @@ export function GlobeView() {
 
   // Hover previews the scenario's routes; the armed scenario keeps its rail
   // visible until the first failure lands. Never touches the simulation.
-  const previewKey = (hoverScenarioId !== scenarioId ? hoverScenarioId : null) ?? (projected ? scenarioId : null);
+  const previewKey =
+    (hoverScenarioId !== scenarioId ? hoverScenarioId : null) ?? (projected ? scenarioId : null);
   const previewTargets = useMemo(() => {
     if (!previewKey) return null;
     return scenarioTargets(previewKey);
@@ -57,31 +61,44 @@ export function GlobeView() {
       <div className="bo-gl-fallback" role="alert">
         <h2>WEBGL UNAVAILABLE</h2>
         <p>
-          BLACKOUT needs WebGL to render the globe. The simulation itself still works — every
+          LifeLine Net needs WebGL to render the globe. The simulation itself still works — every
           scenario, metric and event below is computed live.
         </p>
-        <p className="bo-mono">Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.</p>
+        <p className="bo-mono">
+          Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.
+        </p>
       </div>
     );
   }
 
   const low = tier === 'low';
   return (
-    <div id="bo-gl" className="bo-gl" data-state={projected ? 'projected' : 'live'} aria-label="Interactive 3D globe of simulated Internet infrastructure">
+    <div
+      id="bo-gl"
+      className="bo-gl"
+      data-state={projected ? 'projected' : 'live'}
+      aria-label="Interactive 3D globe of simulated Internet infrastructure"
+    >
       {(projected || previewKey) && (
-        <span className="bo-scene-mode">◇ {projected ? 'PROJECTED · NOT EXECUTED' : 'SCENARIO HOVER PREVIEW'}</span>
+        <span className="bo-scene-mode">
+          ◇ {projected ? 'Projected impact' : 'Scenario preview'}
+        </span>
       )}
+      <div className="places" ref={labels} aria-hidden="true" />
       <Canvas
         dpr={low ? 1 : Math.min(window.devicePixelRatio || 1, 2)}
-        camera={{ position: [0.4, 0.9, 2.9], fov: 42, near: 0.1, far: 60 }}
+        camera={{ position: [2.82, 1.04, -1.47], fov: 42, near: 0.1, far: 60 }}
         gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
         onCreated={({ gl, raycaster }) => {
-          (raycaster.params as unknown as { Line: { threshold: number } }).Line = { threshold: 0.018 };
-          gl.setClearColor('#05070b', 1);
+          (raycaster.params as unknown as { Line: { threshold: number } }).Line = {
+            threshold: 0.018,
+          };
+          gl.setClearColor('#060e20', 1);
         }}
         onPointerMissed={() => select(null)}
       >
         <Suspense fallback={null}>
+          <Landmarks container={labels} />
           <CameraRig focus={focus} reducedMotion={reducedMotion} />
           <ambientLight intensity={0.4} />
           <EarthGlobe reducedMotion={reducedMotion} highQuality={!low} />
@@ -99,9 +116,22 @@ export function GlobeView() {
             projected={projected}
             dimmed={view === 'orbit'}
           />
-          <OrbitLayer orbit={orbit} reducedMotion={reducedMotion} view={view} projected={projected} />
+          <OrbitLayer
+            orbit={orbit}
+            reducedMotion={reducedMotion}
+            view={view}
+            projected={projected}
+          />
           {!low && !reducedMotion && (
-            <Stars radius={40} depth={12} count={1400} factor={2.2} saturation={0} fade speed={0.4} />
+            <Stars
+              radius={40}
+              depth={12}
+              count={1400}
+              factor={2.2}
+              saturation={0}
+              fade
+              speed={0.4}
+            />
           )}
           {!low && (
             <Suspense fallback={null}>
@@ -131,8 +161,8 @@ function CameraRig({
   useEffect(() => {
     if (!focus || focus.nonce === seenNonce.current) return;
     seenNonce.current = focus.nonce;
-    const dest = latLonToVec3(focus.lat, focus.lon, 2.55);
-    dest.y = Math.max(dest.y, 0.4);
+    const dest = latLonToVec3(focus.lat, focus.lon, 3.15);
+    setInteracted(true);
     if (reducedMotion) {
       camera.position.copy(dest);
       controls.current?.update();
@@ -147,7 +177,9 @@ function CameraRig({
     if (anim.current) {
       anim.current.k = Math.min(1, anim.current.k + dt / 1.1);
       const e = 1 - Math.pow(1 - anim.current.k, 3);
-      camera.position.lerpVectors(anim.current.from, anim.current.to, e);
+      camera.position
+        .lerpVectors(anim.current.from, anim.current.to, e)
+        .setLength(THREE.MathUtils.lerp(anim.current.from.length(), anim.current.to.length(), e));
       if (anim.current.k >= 1) anim.current = null;
     }
     c.autoRotate = !reducedMotion && !interacted && !anim.current;
@@ -185,6 +217,77 @@ function QualityProbe({ onDecide }: { onDecide: (t: 'high' | 'low') => void }) {
       done.current = true;
       const fps = frames.current / acc.current;
       onDecide(fps < 38 ? 'low' : 'high');
+    }
+  });
+  return null;
+}
+
+function Landmarks({ container }: { container: React.RefObject<HTMLDivElement | null> }) {
+  const selection = useBlackout((s) => s.selection);
+  const marks = useMemo(() => {
+    const route = edgeById(selection?.id ?? '');
+    const ids = [
+      selection?.id,
+      route?.from,
+      route?.to,
+      'london',
+      'mumbai',
+      'lagos',
+      'nairobi',
+      'dubai',
+      'capetown',
+      'newyork',
+      'saopaulo',
+      'seattle',
+      'mexico',
+      'santiago',
+      'singapore',
+      'tokyo',
+      'sydney',
+      'perth',
+      'cairo',
+      'delhi',
+      'fortaleza',
+      'chicago',
+      'lima',
+      'auckland',
+    ];
+    return [...new Set(ids)].flatMap((id) => {
+      const n = NODES.find((v) => v.id === id);
+      if (!n) return [];
+      const label = document.createElement('span');
+      label.textContent = n.label.split(' · ')[0].replace(/ (Landing|Exchange|Hub)$/, '');
+      return [{ label, point: latLonToVec3(n.lat, n.lon) }];
+    });
+  }, [selection]);
+  useEffect(() => {
+    const root = container.current;
+    if (!root || !root.closest('.world')) return;
+    root.replaceChildren(...marks.map((m) => m.label));
+    return () => root.replaceChildren();
+  }, [container, marks]);
+  useFrame(({ camera, size }) => {
+    if (!container.current?.childElementCount) return;
+    const visible: { x: number; y: number }[] = [];
+    const max = size.width < 550 ? 4 : 7;
+    for (const { label, point } of marks) {
+      const pos = point.clone().project(camera);
+      const x = ((pos.x + 1) * size.width) / 2,
+        y = ((1 - pos.y) * size.height) / 2;
+      const show =
+        point.dot(camera.position) > 1.2 &&
+        x > 50 &&
+        x < size.width - 50 &&
+        y > 34 &&
+        y < size.height - 38 &&
+        visible.length < max &&
+        !visible.some((m) => Math.abs(x - m.x) < 100 && Math.abs(y - m.y) < 52);
+      label.hidden = !show;
+      if (show) {
+        label.style.transform =
+          'translate(' + Math.round(x) + 'px,' + Math.round(y + 9) + 'px) translateX(-50%)';
+        visible.push({ x, y });
+      }
     }
   });
   return null;
