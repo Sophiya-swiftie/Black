@@ -33,3 +33,21 @@ test('guided Atlantic cut explains detours and returns to the original route', a
   await expect(page.locator('.explanation')).toContainText('direct 62 ms route');
   await expect(page.locator('.path')).toHaveCount(0);
 });
+
+test('network stays visible without WebGL', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto('/?globe');
+  await expect(page.locator('.light-earth')).toBeVisible();
+  await page.getByRole('button', { name: 'Cut cable', exact: true }).click();
+  await expect(page.locator('.light-earth path[stroke="#ff526a"]')).toBeVisible();
+});
+test('Earth images can fail without removing the network', async ({ page }) => {
+  await page.route('**/earth-*.jpg', (route) => route.abort());
+  await page.goto('/?globe');
+  await expect(page.locator('.light-earth')).toBeVisible();
+  await page.getByRole('button', { name: 'Cut cable', exact: true }).click();
+  await expect(page.locator('.path')).toHaveCount(2);
+  await expect(page.locator('.light-earth')).toBeVisible();
+});

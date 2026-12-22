@@ -424,6 +424,11 @@ export function World() {
                   <input type="checkbox" checked={s.layers[k]} onChange={() => s.toggleLayer(k)} />
                 </label>
               ))}
+              <a href={new URLSearchParams(location.search).has('lite') ? '?globe' : '?globe&lite'}>
+                {new URLSearchParams(location.search).has('lite')
+                  ? 'Open 3D globe'
+                  : 'Open lightweight globe'}
+              </a>
               <a href="?globe&advanced">
                 Advanced console <ArrowUpRight />
               </a>

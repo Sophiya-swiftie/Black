@@ -1,3 +1,5 @@
+import { Component, type ReactNode } from 'react';
+import LightGlobe from './LightGlobe';
 import { NODES, edgeById } from '../data/topology';
 // Canvas shell: camera rig, adaptive quality, restrained post-processing.
 
@@ -18,15 +20,44 @@ const Fx = lazy(() => import('./Fx').then((m) => ({ default: m.Fx })));
 function webglAvailable(): boolean {
   try {
     const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
+    const context = c.getContext('webgl2');
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!context;
   } catch {
     return false;
   }
 }
 
+class RenderBoundary extends Component<{ children: ReactNode; fail: () => void }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.fail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+function FirstFrame({ ready }: { ready: () => void }) {
+  const sent = useRef(false);
+  useFrame(() => {
+    if (!sent.current) {
+      sent.current = true;
+      requestAnimationFrame(ready);
+    }
+  });
+  return null;
+}
 export function GlobeView() {
+  const [lite, setLite] = useState(
+    () => new URLSearchParams(location.search).has('lite') || !webglAvailable(),
+  );
+  const [ready, setReady] = useState(false);
+  const fallback = () => setLite(true);
   const labels = useRef<HTMLDivElement>(null);
-  const ok = useMemo(() => (typeof window === 'undefined' ? true : webglAvailable()), []);
+
   const snapshot = useBlackout((s) => s.snapshot);
   const orbit = useBlackout((s) => s.orbit);
   const failures = useBlackout((s) => s.failures);
@@ -56,21 +87,6 @@ export function GlobeView() {
     if (quality !== 'auto') setTier(quality);
   }, [quality]);
 
-  if (!ok) {
-    return (
-      <div className="bo-gl-fallback" role="alert">
-        <h2>WEBGL UNAVAILABLE</h2>
-        <p>
-          LifeLine Net needs WebGL to render the globe. The simulation itself still works — every
-          scenario, metric and event below is computed live.
-        </p>
-        <p className="bo-mono">
-          Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.
-        </p>
-      </div>
-    );
-  }
-
   const low = tier === 'low';
   return (
     <div
@@ -85,62 +101,73 @@ export function GlobeView() {
         </span>
       )}
       <div className="places" ref={labels} aria-hidden="true" />
-      <Canvas
-        dpr={low ? 1 : Math.min(window.devicePixelRatio || 1, 2)}
-        camera={{ position: [2.82, 1.04, -1.47], fov: 42, near: 0.1, far: 60 }}
-        gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
-        onCreated={({ gl, raycaster }) => {
-          (raycaster.params as unknown as { Line: { threshold: number } }).Line = {
-            threshold: 0.018,
-          };
-          gl.setClearColor('#060e20', 1);
-        }}
-        onPointerMissed={() => select(null)}
-      >
-        <Suspense fallback={null}>
-          <Landmarks container={labels} />
-          <CameraRig focus={focus} reducedMotion={reducedMotion} />
-          <ambientLight intensity={0.4} />
-          <EarthGlobe />
-          <Network
-            snapshot={snapshot}
-            failures={failures}
-            layers={layers}
-            selection={selection}
-            reducedMotion={reducedMotion}
-            onSelect={select}
-            hoverEdge={hoverEdge}
-            onHoverEdge={setHoverEdge}
-            previewEdges={previewTargets?.edges ?? null}
-            previewNodes={previewTargets?.nodes ?? null}
-            projected={projected}
-            dimmed={view === 'orbit'}
-          />
-          <OrbitLayer
-            orbit={orbit}
-            reducedMotion={reducedMotion}
-            view={view}
-            projected={projected}
-          />
-          {!low && !reducedMotion && (
-            <Stars
-              radius={40}
-              depth={12}
-              count={1400}
-              factor={2.2}
-              saturation={0}
-              fade
-              speed={0.4}
-            />
-          )}
-          {!low && (
+      {(lite || !ready) && <LightGlobe interact={fallback} />}
+      {!lite && (
+        <RenderBoundary fail={fallback}>
+          <Canvas
+            dpr={low ? 1 : Math.min(window.devicePixelRatio || 1, 2)}
+            camera={{ position: [2.82, 1.04, -1.47], fov: 42, near: 0.1, far: 60 }}
+            gl={{
+              antialias: true,
+              preserveDrawingBuffer: true,
+              powerPreference: 'high-performance',
+            }}
+            onCreated={({ gl, raycaster }) => {
+              (raycaster.params as unknown as { Line: { threshold: number } }).Line = {
+                threshold: 0.018,
+              };
+              gl.domElement.addEventListener('webglcontextlost', fallback, { once: true });
+              gl.setClearColor('#060e20', 1);
+            }}
+            onPointerMissed={() => select(null)}
+          >
             <Suspense fallback={null}>
-              <Fx />
+              <Landmarks container={labels} />
+              <CameraRig focus={focus} reducedMotion={reducedMotion} />
+              <ambientLight intensity={0.4} />
+              <EarthGlobe />
+              <FirstFrame ready={() => setReady(true)} />
+              <Network
+                snapshot={snapshot}
+                failures={failures}
+                layers={layers}
+                selection={selection}
+                reducedMotion={reducedMotion}
+                onSelect={select}
+                hoverEdge={hoverEdge}
+                onHoverEdge={setHoverEdge}
+                previewEdges={previewTargets?.edges ?? null}
+                previewNodes={previewTargets?.nodes ?? null}
+                projected={projected}
+                dimmed={view === 'orbit'}
+              />
+              <OrbitLayer
+                orbit={orbit}
+                reducedMotion={reducedMotion}
+                view={view}
+                projected={projected}
+              />
+              {!low && !reducedMotion && (
+                <Stars
+                  radius={40}
+                  depth={12}
+                  count={1400}
+                  factor={2.2}
+                  saturation={0}
+                  fade
+                  speed={0.4}
+                />
+              )}
+              {!low && (
+                <Suspense fallback={null}>
+                  <Fx />
+                </Suspense>
+              )}
+              {quality === 'auto' && <QualityProbe onDecide={setTier} />}
             </Suspense>
-          )}
-          {quality === 'auto' && <QualityProbe onDecide={setTier} />}
-        </Suspense>
-      </Canvas>
+          </Canvas>
+        </RenderBoundary>
+      )}
     </div>
   );
 }
@@ -224,7 +251,9 @@ function QualityProbe({ onDecide }: { onDecide: (t: 'high' | 'low') => void }) {
 
 function Landmarks({ container }: { container: React.RefObject<HTMLDivElement | null> }) {
   const selection = useBlackout((s) => s.selection);
-  const latest=useBlackout(state=>state.failures.filter(f=>f.at<=state.simT).at(-1)?.id);
+  const latest = useBlackout(
+    (state) => state.failures.filter((f) => f.at <= state.simT).at(-1)?.id,
+  );
   const marks = useMemo(() => {
     const route = edgeById(selection?.id ?? latest ?? '');
     const ids = [
@@ -260,7 +289,7 @@ function Landmarks({ container }: { container: React.RefObject<HTMLDivElement | 
       label.textContent = n.label.split(' · ')[0].replace(/ (Landing|Exchange|Hub)$/, '');
       return [{ label, point: latLonToVec3(n.lat, n.lon) }];
     });
-  }, [selection,latest]);
+  }, [selection, latest]);
   useEffect(() => {
     const root = container.current;
     if (!root || !root.closest('.world')) return;
